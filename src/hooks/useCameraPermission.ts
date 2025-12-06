@@ -18,19 +18,19 @@ export const useCameraPermission = () => {
       const hasPermission =
         cameraPermission === 'granted' && microphonePermission === 'granted';
 
-        
-        if (!hasPermission) {
-          Alert.alert(
-            'Camera Permission Required',
-            'This app needs camera and microphone permissions to capture photos and videos.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Grant Permission', onPress: checkCameraPermission },
-            ],
-          );
-        }
-        
       setHasCameraPermission(hasPermission);
+
+      if (!hasPermission) {
+        Alert.alert(
+          'Camera Permission Required',
+          'This app needs camera and microphone permissions to capture photos and videos.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Grant Permission', onPress: checkCameraPermission },
+          ],
+        );
+      }
+
       return hasPermission;
     } catch (error) {
       console.error('Error checking camera permission:', error);

@@ -34,13 +34,16 @@ interface DynamicCardProps {
   variant: CardVariant;
   data: CardData;
   onPress?: () => void;
+  borderColor?: string;
 }
 
 export const DynamicCard: React.FC<DynamicCardProps> = ({
   variant,
   data,
   onPress,
+  borderColor = 'border-gray-300',
 }) => {
+  console.log("Data-status",data.status)
   const statusColor = getStatusColor(data.status);
   const progressColor = getProgressColor(data.status);
   const isInProgress = data.status === 'In Progress';
@@ -91,7 +94,7 @@ export const DynamicCard: React.FC<DynamicCardProps> = ({
   };
 
   return (
-    <View className="bg-white rounded-2xl p-4 mx-2 my-4 pb-4 shadow-lg border border-gray-200 shadow-sm">
+    <View className={`bg-white rounded-2xl p-4 mx-2 my-4 pb-4 shadow-lg border ${borderColor} shadow-sm`}>
       {/* Header - Only for non-summary variants */}
       {variant !== 'summary' && (
         <View className="flex-row justify-between items-start mb-4">

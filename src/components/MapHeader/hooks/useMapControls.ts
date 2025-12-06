@@ -1,8 +1,18 @@
-import { useCallback, useState, useEffect } from 'react';
+// hooks/useMapControls.ts
+import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
-import MapView, { LatLng, Region } from 'react-native-maps';
-import { MapRoute, LiveTrackingConfig, CapturedMedia } from '../types/map.types';
-import { calculateZoomLevel, getVisibleRouteCoordinates, getAllCoordinates } from '../utils/map.utils';
+import MapView, { Region } from 'react-native-maps';
+import {
+  MapRoute,
+  LiveTrackingConfig,
+  CapturedMedia,
+} from '../types/map.types';
+import {
+  calculateZoomLevel,
+  getVisibleRouteCoordinates,
+  getAllCoordinates,
+} from '../utils/map.utils';
+import { ANIMATION_DURATIONS } from '../constants/map.constants';
 
 interface UseMapControlsProps {
   mapRef: React.RefObject<MapView | null>;
@@ -28,27 +38,58 @@ export const useMapControls = ({
   const [zoomLevel, setZoomLevel] = useState(calculateZoomLevel(initialRegion));
   const [showControls, setShowControls] = useState(true);
 
+  // Fit to all routes
+  // Update fitToRoutes function to prevent immediate alert:
   const fitToRoutes = useCallback(() => {
-    if (!mapRef.current || routes.length === 0) {
-      Alert.alert('Info', 'No routes available to fit');
+    if (!mapRef.current) {
+      console.log('Map ref not available');
       return;
     }
 
-    const coordinates = getVisibleRouteCoordinates(routes);
-    if (coordinates.length === 0) {
-      Alert.alert('Info', 'No visible route coordinates');
-      return;
-    }
+    // Small delay to prevent alert if routes are still loading
+    setTimeout(() => {
+      const visibleRoutes = routes.filter(route => route.isVisible !== false);
 
-    mapRef.current.fitToCoordinates(coordinates, {
-      edgePadding: autoFitPadding,
-      animated: true,
-    });
+      const coordinates = getVisibleRouteCoordinates(routes);
+      if (coordinates.length === 0) {
+        // Check if coordinates are actually invalid or just not loaded yet
+        const hasInvalidCoords = visibleRoutes.some(
+          route =>
+            route.coords &&
+            route.coords.length > 0 &&
+            route.coords.every(
+              coord => coord.latitude === 0 && coord.longitude === 0,
+            ),
+        );
+
+        if (hasInvalidCoords) {
+          Alert.alert('Info', 'Route coordinates appear to be invalid (0,0)');
+        } else {
+          Alert.alert('Info', 'No visible route coordinates');
+        }
+        return;
+      }
+
+      try {
+        mapRef.current.fitToCoordinates(coordinates, {
+          edgePadding: autoFitPadding,
+          animated: true,
+        });
+      } catch (error) {
+        console.error('Error fitting to coordinates:', error);
+      }
+    }, 100); // 100ms delay
   }, [routes, autoFitPadding, mapRef]);
 
+  // Fit to everything (routes + tracking + media)
   const fitToAll = useCallback(() => {
     if (!mapRef.current) return;
-    const allCoordinates = getAllCoordinates(routes, liveTracking, capturedMedia);
+
+    const allCoordinates = getAllCoordinates(
+      routes,
+      liveTracking,
+      capturedMedia,
+    );
     if (allCoordinates.length === 0) {
       Alert.alert('Info', 'No content available to fit');
       return;
@@ -60,37 +101,54 @@ export const useMapControls = ({
     });
   }, [routes, liveTracking, capturedMedia, autoFitPadding, mapRef]);
 
+  // Zoom in
   const zoomIn = useCallback(() => {
     if (zoomLevel >= maxZoomLevel) {
       Alert.alert('Info', 'Maximum zoom level reached');
       return;
     }
+
     mapRef.current?.getCamera().then(camera => {
-      const newCamera = { ...camera, zoom: camera.zoom ? camera.zoom + 1 : 1 };
-      mapRef.current?.animateCamera(newCamera, { duration: 300 });
+      const newCamera = {
+        ...camera,
+        zoom: camera.zoom ? camera.zoom + 1 : 1,
+      };
+      mapRef.current?.animateCamera(newCamera, {
+        duration: ANIMATION_DURATIONS.mapMove,
+      });
       setZoomLevel(prev => prev + 1);
     });
   }, [zoomLevel, maxZoomLevel, mapRef]);
 
+  // Zoom out
   const zoomOut = useCallback(() => {
     if (zoomLevel <= minZoomLevel) {
       Alert.alert('Info', 'Minimum zoom level reached');
       return;
     }
+
     mapRef.current?.getCamera().then(camera => {
-      const newCamera = { ...camera, zoom: camera.zoom ? camera.zoom - 1 : 1 };
-      mapRef.current?.animateCamera(newCamera, { duration: 300 });
+      const newCamera = {
+        ...camera,
+        zoom: camera.zoom ? camera.zoom - 1 : 1,
+      };
+      mapRef.current?.animateCamera(newCamera, {
+        duration: ANIMATION_DURATIONS.mapMove,
+      });
       setZoomLevel(prev => prev - 1);
     });
   }, [zoomLevel, minZoomLevel, mapRef]);
 
+  // Reset to initial view
   const resetView = useCallback(() => {
-    mapRef.current?.animateToRegion(initialRegion, 300);
+    mapRef.current?.animateToRegion(initialRegion, ANIMATION_DURATIONS.mapMove);
     setZoomLevel(calculateZoomLevel(initialRegion));
   }, [initialRegion, mapRef]);
 
+  // Go to current location
   const goToCurrentLocation = useCallback(() => {
     if (!mapRef.current) return;
+
     if (liveTracking?.currentLocation) {
       mapRef.current.animateToRegion(
         {
@@ -98,41 +156,50 @@ export const useMapControls = ({
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         },
-        500,
+        ANIMATION_DURATIONS.regionChange,
       );
+    } else {
+      Alert.alert('Info', 'Current location not available');
     }
   }, [liveTracking?.currentLocation, mapRef]);
 
+  // Fit to live tracking points
   const fitToLiveTrack = useCallback(() => {
     if (!mapRef.current || !liveTracking?.trackedPoints?.length) {
-      Alert.alert('Info', 'No tracked points');
+      Alert.alert('Info', 'No tracked points available');
       return;
     }
+
     mapRef.current.fitToCoordinates(liveTracking.trackedPoints, {
       edgePadding: autoFitPadding,
       animated: true,
     });
   }, [liveTracking?.trackedPoints, autoFitPadding, mapRef]);
 
+  // Fit to captured media
   const fitToCapturedMedia = useCallback(() => {
     if (!mapRef.current || capturedMedia.length === 0) {
-      Alert.alert('Info', 'No captured media');
+      Alert.alert('Info', 'No captured media available');
       return;
     }
+
     const mediaCoords = capturedMedia.map(m => ({
       latitude: m.location.latitude,
       longitude: m.location.longitude,
     }));
+
     mapRef.current.fitToCoordinates(mediaCoords, {
       edgePadding: autoFitPadding,
       animated: true,
     });
   }, [capturedMedia, autoFitPadding, mapRef]);
 
+  // Toggle controls visibility
   const toggleControls = useCallback(() => {
     setShowControls(prev => !prev);
   }, []);
 
+  // Handle region change
   const handleRegionChange = useCallback((region: Region) => {
     setZoomLevel(calculateZoomLevel(region));
   }, []);
@@ -151,74 +218,4 @@ export const useMapControls = ({
     toggleControls,
     handleRegionChange,
   };
-};
-
-export const useMapInteractions = (
-  liveTracking?: LiveTrackingConfig,
-  onMapPress?: (event: any) => void,
-  onManualPointAdd?: (coordinate: LatLng) => void,
-) => {
-  const [lastTap, setLastTap] = useState<number | null>(null);
-
-  const handleMapPress = useCallback(
-    (event: any) => {
-      onMapPress?.(event);
-      const now = Date.now();
-      if (lastTap && now - lastTap < 300) {
-        const { coordinate } = event.nativeEvent;
-        if (liveTracking?.isTracking) {
-          Alert.alert('Add Manual Point', 'Add tracking point here?', [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Add',
-              onPress: () => {
-                liveTracking.onAddManualPoint?.(coordinate);
-                onManualPointAdd?.(coordinate);
-              },
-            },
-          ]);
-        }
-      }
-      setLastTap(now);
-    },
-    [onMapPress, liveTracking, lastTap, onManualPointAdd],
-  );
-
-  return { handleMapPress };
-};
-
-export const useMapAutoFit = (
-  isMapReady: boolean,
-  routes: MapRoute[],
-  autoFitRoutes: boolean,
-  fitOnRoutesChange: boolean,
-  fitToRoutes: () => void,
-) => {
-  useEffect(() => {
-    if (isMapReady && routes.length > 0 && (autoFitRoutes || fitOnRoutesChange)) {
-      const timer = setTimeout(() => {
-        fitToRoutes();
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [routes, isMapReady, autoFitRoutes, fitOnRoutesChange, fitToRoutes]);
-};
-
-export const useMapAutoFollow = (
-  liveTracking: LiveTrackingConfig | undefined,
-  mapRef: React.RefObject<MapView | null>,
-) => {
-  useEffect(() => {
-    if (!mapRef.current || !liveTracking?.isFollowing) return;
-    if (liveTracking.currentLocation) {
-      mapRef.current.animateToRegion(
-        {
-          ...liveTracking.currentLocation,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        },
-        500,
-      );
-    }
-  }, [liveTracking?.currentLocation, liveTracking?.isFollowing, mapRef]);
 };

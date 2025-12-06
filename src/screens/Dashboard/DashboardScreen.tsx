@@ -11,6 +11,8 @@ import { DynamicCard } from '../../components/DynamicCard';
 import StatsHeaderComponent from './components/StatsHeaderComponent';
 import { getDashboardData } from '../../utils/helper';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { CustomHeader } from '../../components/CustomHeader';
+import { GPSMonitor } from '../../components/GPSLChecker/components/GPSMonitor';
 
 const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
   const dispatch = useAppDispatch();
@@ -48,25 +50,41 @@ const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
         distance: item.distance,
       }}
       onPress={() => handleViewBlock(item)}
+      borderColor="border-gray-300"
     />
   );
 
   if (loading)
-    return <LoadingSpinner text="Loading assignments..." color="#000" size="large" />;
+    return (
+      <LoadingSpinner text="Loading assignments..." color="#000" size="large" />
+    );
   if (error)
-    return <LoadingSpinner text="Failed to load assignments" color="#DC2626" size="large" />;
+    return (
+      <LoadingSpinner
+        text="Failed to load assignments"
+        color="#DC2626"
+        size="large"
+      />
+    );
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <FlatList
-        data={blocks}
-        renderItem={renderBlock}
-        keyExtractor={item => item.id.toString()}
-        className="bg-gray-50"
-        contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 20 }}
-        ListHeaderComponent={<StatsHeaderComponent stats={dashboardData} />}
-        stickyHeaderIndices={[0]}
-      />
+      <GPSMonitor showWarning={false} checkInterval={5000} warningAutoHide={1000}>
+        <CustomHeader
+          title="Survey Progress Dashboard"
+          showBackButton={false}
+          headerStyle="minimal"
+        />
+        <FlatList
+          data={blocks}
+          renderItem={renderBlock}
+          keyExtractor={item => item.id.toString()}
+          className="bg-gray-50"
+          contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 20 }}
+          ListHeaderComponent={<StatsHeaderComponent stats={dashboardData} />}
+          stickyHeaderIndices={[0]}
+        />
+      </GPSMonitor>
     </SafeAreaView>
   );
 };

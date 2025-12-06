@@ -95,6 +95,8 @@ const ringRoutesSlice = createSlice({
         state.error = null;
       })
       .addCase(fetchRingRoutesByIds.fulfilled, (state, action) => {
+        state.error = null;
+        console.log("action-fetchRingRoutesByIds",action.payload);
         state.loading = false;
         state.fetchedRoutes = action.payload;
       })

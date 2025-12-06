@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,14 +8,15 @@ import {
 } from 'react-native';
 import { Camera, useCameraDevices } from 'react-native-vision-camera';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { Coordinate } from '../interfaces';
 
 interface CameraPreviewProps {
-  cameraRef: React.RefObject<Camera>;
+  cameraRef: React.RefObject<Camera | null>;
   isActive: boolean;
   isRecording: boolean;
   isCapturing: boolean;
   isLiveTracking: boolean;
-  currentLocation: { latitude: number; longitude: number };
+  currentLocation: Coordinate | null;
   onRetryCamera: () => void;
   hasPermission: boolean;
 }
@@ -31,7 +32,16 @@ export const CameraPreview: React.FC<CameraPreviewProps> = ({
   hasPermission,
 }) => {
   const devices = useCameraDevices();
-  const device = devices?.back || devices.find(d => d.position === 'back');
+  const device = useMemo(() => {
+    if (!devices || devices.length === 0) return undefined;
+
+    // Prefer back camera
+    const backCamera = devices.find(d => d.position === 'back');
+    if (backCamera) return backCamera;
+
+    // Fallback to any available camera
+    return devices[0];
+  }, [devices]);
   const [isCameraMounted, setIsCameraMounted] = useState(false);
 
   useEffect(() => {
@@ -133,13 +143,13 @@ export const CameraPreview: React.FC<CameraPreviewProps> = ({
           <View className="flex-1">
             <Text className="text-gray-300 text-xs">Latitude</Text>
             <Text className="text-white text-sm font-mono mt-0.5">
-              {currentLocation.latitude.toFixed(5)}
+              {currentLocation?.latitude.toFixed(5)}
             </Text>
           </View>
           <View className="flex-1 items-end">
             <Text className="text-gray-300 text-xs">Longitude</Text>
             <Text className="text-white text-sm font-mono mt-0.5">
-              {currentLocation.longitude.toFixed(5)}
+              {currentLocation?.longitude.toFixed(5)}
             </Text>
           </View>
         </View>

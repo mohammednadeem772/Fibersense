@@ -2,7 +2,7 @@
 import { useState, useRef } from 'react';
 
 interface TrackingSession {
-  routeId: string;
+  routeId: number;
   isActive: boolean;
   startTime: number;
 }
@@ -11,7 +11,7 @@ export const useGlobalTracking = () => {
   const [activeSessions, setActiveSessions] = useState<TrackingSession[]>([]);
   const sessionsRef = useRef<TrackingSession[]>([]);
 
-  const startSession = (routeId: string) => {
+  const startSession = (routeId: number) => {
     const newSession: TrackingSession = {
       routeId,
       isActive: true,
@@ -24,7 +24,7 @@ export const useGlobalTracking = () => {
     console.log(`🌍 Started tracking session: ${routeId}`);
   };
 
-  const stopSession = (routeId: string) => {
+  const stopSession = (routeId: number) => {
     sessionsRef.current = sessionsRef.current.filter(
       session => session.routeId !== routeId,
     );
@@ -33,7 +33,7 @@ export const useGlobalTracking = () => {
     console.log(`🌍 Stopped tracking session: ${routeId}`);
   };
 
-  const isSessionActive = (routeId: string) => {
+  const isSessionActive = (routeId: number) => {
     return sessionsRef.current.some(
       session => session.routeId === routeId && session.isActive,
     );

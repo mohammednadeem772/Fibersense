@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Block } from '../types';
+import { LOCATION_KEY } from '../storage/storageKeys';
 
-const LOCATION_KEY = 'USER_LOCATION';
 // Mock Data (modified to match the screen's visual data)
 let BASE_LATITUDE = 12.6825;
 let BASE_LONGITUDE = 78.6167;
@@ -683,7 +683,7 @@ export const dashboardStats = [
 ];
 
 // Mock Data
-const randomCoord =
+export const randomCoord =
   LOCATION_COORDS[Math.floor(Math.random() * LOCATION_COORDS.length)];
 
 export const INITIAL_REGION = {

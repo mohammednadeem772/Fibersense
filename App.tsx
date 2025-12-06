@@ -3,7 +3,7 @@ import "./global.css"
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import AppNavigator from "./src/navigation/AppNavigator";
-import { store } from "./src/store/store";
+import { store } from "./src/redux/store";
  
 const App: React.FC = () => {
   return (

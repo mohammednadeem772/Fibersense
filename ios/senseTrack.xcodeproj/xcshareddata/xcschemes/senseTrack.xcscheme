@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "senseTrack.app"
-               BlueprintName = "senseTrack"
-               ReferencedContainer = "container:senseTrack.xcodeproj">
+               BuildableName = "fibersense.app"
+               BlueprintName = "fibersense"
+               ReferencedContainer = "container:fibersense.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "senseTrackTests.xctest"
-               BlueprintName = "senseTrackTests"
-               ReferencedContainer = "container:senseTrack.xcodeproj">
+               BuildableName = "fibersenseTests.xctest"
+               BlueprintName = "fibersenseTests"
+               ReferencedContainer = "container:fibersense.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "senseTrack.app"
-            BlueprintName = "senseTrack"
-            ReferencedContainer = "container:senseTrack.xcodeproj">
+            BuildableName = "fibersense.app"
+            BlueprintName = "fibersense"
+            ReferencedContainer = "container:fibersense.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "senseTrack.app"
-            BlueprintName = "senseTrack"
-            ReferencedContainer = "container:senseTrack.xcodeproj">
+            BuildableName = "fibersense.app"
+            BlueprintName = "fibersense"
+            ReferencedContainer = "container:fibersense.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

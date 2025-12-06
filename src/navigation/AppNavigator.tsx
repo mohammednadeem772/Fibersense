@@ -1,90 +1,80 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useAppDispatch, useAppSelector } from '../redux/hook';
+import { restoreAuth } from '../redux/slices/authSlice';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createStackNavigator } from '@react-navigation/stack';
-import Icon from 'react-native-vector-icons/Ionicons';
 
-// Screens
-import LoginScreen from '../screens/LoginScreen';
-import DashboardScreen from '../screens/DashboardScreen';
-import BlockOverviewScreen from '../screens/BlockOverviewScreen';
-import RingDetailScreen from '../screens/RingDetailScreen';
-import CaptureDeviationScreen from '../screens/CaptureDeviationScreen';
-import BOQScreen from '../screens/BOQScreen';
-import BluetoothConnectionScreen from '../screens/BluetoothConnectionScreen';
+import SplashScreen from '../screens/SplashScreen';
+import AuthNavigator from './AuthNavigator';
+import MainNavigator from './MainNavigator';
+import { AppStackParamList } from './types';
 import SettingsPermissionScreen from '../screens/SettingsPermissionScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+import BluetoothConnectionScreen from '../screens/BluetoothConnectionScreen';
+import { USER_INFO_KEY } from '../storage/storageKeys';
 
-import { RootStackParamList, MainTabParamList } from './types';
-
-const Tab = createBottomTabNavigator<MainTabParamList>();
-const Stack = createStackNavigator<RootStackParamList>();
-
-const MainTabs: React.FC = () => (
-  <Tab.Navigator
-    screenOptions={({ route }) => ({
-      tabBarShowLabel: false, // 👈 hides the tab name
-      tabBarIcon: ({ focused, color, size }) => {
-        let iconName: string;
-
-        if (route.name === 'Dashboard') {
-          iconName = focused ? 'home' : 'home-outline';
-        } else if (route.name === 'Map') {
-          iconName = focused ? 'map' : 'map-outline';
-        } else if (route.name === 'Profile') {
-          iconName = focused ? 'person' : 'person-outline';
-        } else if (route.name === 'File') {
-          iconName = focused ? 'document' : 'document-outline';
-        } else {
-          iconName = 'help';
-        }
-
-        return <Icon name={iconName} size={size} color={color} />;
-      },
-      tabBarActiveTintColor: '#000',
-      tabBarInactiveTintColor: 'gray',
-      headerShown: false, // optional – hides the header
-    })}
-  >
-    <Tab.Screen name="Dashboard" component={DashboardScreen} />
-    <Tab.Screen name="Map" component={BlockOverviewScreen} />
-    <Tab.Screen name="File" component={DashboardScreen} />
-    <Tab.Screen name="Profile" component={ProfileScreen} />
-  </Tab.Navigator>
-);
+const Stack = createStackNavigator<AppStackParamList>();
 
 const AppNavigator: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const { isAuthenticated: authIsAuthenticated } = useAppSelector(
+    state => state.auth,
+  );
+
+  const [appState, setAppState] = useState<{
+    isLoading: boolean;
+    isAuthenticated: boolean;
+    hasPermissions: boolean;
+  }>({
+    isLoading: true,
+    isAuthenticated: false,
+    hasPermissions: false,
+  });
+
+  const handleSplashFinish = async (
+    isAuthenticated: boolean,
+    hasPermissions: boolean,
+  ) => {
+    setAppState({ isLoading: false, isAuthenticated, hasPermissions });
+
+    // Restore auth in Redux if authenticated
+    if (isAuthenticated) {
+      const userJson = await AsyncStorage.getItem(USER_INFO_KEY);
+      if (userJson) {
+        const user = JSON.parse(userJson);
+        dispatch(restoreAuth({ user }));
+      }
+    }
+  };
+
+  if (appState.isLoading) {
+    return <SplashScreen onFinish={handleSplashFinish} />;
+  }
+
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login">
-        <Stack.Screen
-          name="Login"
-          component={LoginScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="Main"
-          component={MainTabs}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="SettingsPermission"
-          component={SettingsPermissionScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="BluetoothConnection"
-          component={BluetoothConnectionScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen name="BlockOverview" component={BlockOverviewScreen} options={{ headerShown: false }}/>
-        <Stack.Screen name="RingDetail" component={RingDetailScreen} options={{ headerShown: false }}/>
-        <Stack.Screen
-          name="CaptureDeviation"
-          component={CaptureDeviationScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen name="BOQ" component={BOQScreen} options={{ headerShown: false }} />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {!appState.isAuthenticated || !authIsAuthenticated ? (
+          // Show Auth flow
+          <Stack.Screen name="Auth" component={AuthNavigator} />
+        ) : !appState.hasPermissions ? (
+          // Show Permission flow for authenticated users
+          <>
+            <Stack.Screen
+              name="SettingsPermission"
+              component={SettingsPermissionScreen}
+            />
+            <Stack.Screen
+              name="BluetoothConnection"
+              component={BluetoothConnectionScreen}
+            />
+            {/* After permissions are granted, we'll navigate to Main */}
+            <Stack.Screen name="Main" component={MainNavigator} />
+          </>
+        ) : (
+          // Show Main app
+          <Stack.Screen name="Main" component={MainNavigator} />
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );

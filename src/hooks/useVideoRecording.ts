@@ -5,7 +5,7 @@ export const useVideoRecording = () => {
   const videoLocationsRef = useRef<
     Array<{ latitude: number; longitude: number; timestamp: number }>
   >([]);
-  const locationIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const locationIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const startLocationTracking = useCallback(
     (getCurrentPosition: () => Promise<any>) => {

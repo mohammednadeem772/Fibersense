@@ -5,7 +5,7 @@ import { ProgressBar } from 'react-native-paper'; // Assuming you use react-nati
 import Icon from 'react-native-vector-icons/Feather';
 
 interface Block {
-  id: string;
+  id: number;
   name: string;
   dueDate: string;
   gps: { completed: number; total: number };
@@ -62,7 +62,7 @@ const BlockViewCard: React.FC<BlockViewCardProps> = ({
       <View className="flex-row justify-between items-start mb-4">
         <View className="flex-row items-center">
           <Icon name="map-pin" size={20} color="#333" className="mr-2" />
-          <Text className="text-xl font-bold text-gray-800">
+          <Text className="text-lg font-bold text-gray-800">
             Block: {block.name}
           </Text>
         </View>
@@ -118,14 +118,14 @@ const BlockViewCard: React.FC<BlockViewCardProps> = ({
       <View className="flex-row justify-between items-center mt-3">
         {/* Total GPs Card */}
         <View className="items-center bg-blue-50 py-2 px-3 rounded-lg border border-blue-100 flex-1 mr-2">
-          <Text className="text-blue-700 text-xl font-bold">
+          <Text className="text-blue-700 text-lg font-bold">
             {block.gps.total}
           </Text>
           <Text className="text-blue-500 text-xs">Total GPs</Text>
         </View>
         {/* Total Distance Card */}
         <View className="items-center bg-green-50 py-2 px-3 rounded-lg border border-green-100 flex-1 ml-2">
-          <Text className="text-green-700 text-xl font-bold">
+          <Text className="text-green-700 text-lg font-bold">
             {block.distance.total} KM
           </Text>
           <Text className="text-green-500 text-xs">Total Distance</Text>

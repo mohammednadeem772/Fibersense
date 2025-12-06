@@ -1,20 +1,9 @@
 // types/map.types.ts
 import { LatLng, Region } from 'react-native-maps';
 
-export interface CapturedMedia {
-  id: number;
-  type: 'photo' | 'video';
-  uri: string;
-  location: LatLng;
-  timestamp: number;
-  title?: string;
-  description?: string;
-}
-
 export interface RouteCoordinate extends LatLng {
   title?: string;
   description?: string;
-  isStation?: boolean;
 }
 
 export interface MapRoute {
@@ -25,6 +14,17 @@ export interface MapRoute {
   lineCap?: 'butt' | 'round' | 'square';
   lineJoin?: 'miter' | 'round' | 'bevel';
   isVisible?: boolean;
+  raw?: any; // For passing additional data
+}
+
+export interface CapturedMedia {
+  id: number;
+  type: 'photo' | 'video';
+  uri: string;
+  location: LatLng;
+  timestamp: number;
+  title?: string;
+  description?: string;
 }
 
 export interface LiveTrackingConfig {
@@ -42,23 +42,10 @@ export interface MapControls {
   showZoom?: boolean;
   showFit?: boolean;
   showReset?: boolean;
-  showLayers?: boolean;
   showCurrentLocation?: boolean;
-  showScale?: boolean;
-  showCompass?: boolean;
   showLiveTracking?: boolean;
   showFullScreen?: boolean;
   position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-}
-
-export interface MarkerRenderProps {
-  coordinate: RouteCoordinate;
-  color: string;
-  title?: string;
-  description?: string;
-  isStation?: boolean;
-  isFirst: boolean;
-  isLast: boolean;
 }
 
 export interface MapHeaderProps {
@@ -84,6 +71,7 @@ export interface MapHeaderProps {
   onMarkerPress?: (markerId: string, routeId: number, index: number) => void;
   onMediaPress?: (media: CapturedMedia) => void;
   onManualPointAdd?: (coordinate: LatLng) => void;
+  onRoutePress?: (route: MapRoute) => void;
   mapStyle?: any[];
   containerClassName?: string;
   mapClassName?: string;
@@ -93,10 +81,5 @@ export interface MapHeaderProps {
   minZoomLevel?: number;
   maxZoomLevel?: number;
   renderCustomControls?: () => React.ReactNode;
-  renderMarker?: (
-    props: MarkerRenderProps,
-    routeId: number,
-    index: number,
-  ) => React.ReactNode;
   renderMediaMarker?: (media: CapturedMedia, index: number) => React.ReactNode;
 }

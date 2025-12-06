@@ -17,6 +17,7 @@ export const ringRoutesService = {
   getByIds: async (ids: number[] | string) => {
     const idString = Array.isArray(ids) ? ids.join(',') : ids;
     const response = await apiClient.get(endpoints.ringRoutes.listByIds(idString));
+    console.log('Ring Routes Response', response);
     return response.data;
   },
 

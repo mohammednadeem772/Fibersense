@@ -1,7 +1,7 @@
 // hooks/useOptimizedRoutes.ts
 import { useMemo } from 'react';
 import { RingRoute } from '../../../interfaces';
-import { MapRoute } from '../../../components/map-header';
+import { MapRoute } from '../../../components/MapHeader/types/map.types';
 import { sampleCoordinates } from '../utils/coordinateUtils';
 
 export const useOptimizedRoutes = (ringData: RingRoute | null) => {

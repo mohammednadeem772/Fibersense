@@ -5,7 +5,7 @@ import {
   LiveTrackingConfig,
   MapHeader,
   MapRoute,
-} from '../../../components/map-header';
+} from '../../../components/MapHeader';
 
 interface OptimizedMapHeaderProps {
   initialRegion: any;
@@ -24,6 +24,8 @@ const OptimizedMapHeader = memo<OptimizedMapHeaderProps>(
         capturedMedia={capturedMedia}
         liveTracking={liveTracking}
         onMediaPress={onMediaPress}
+        showsUserLocation={true}
+        showsMyLocationButton={true}
         controls={{
           showLiveTracking: true,
           showZoom: true,
@@ -34,6 +36,7 @@ const OptimizedMapHeader = memo<OptimizedMapHeaderProps>(
           position: 'top-right',
         }}
         autoFitRoutes={true}
+        fitOnRoutesChange={true}
       />
     );
   },

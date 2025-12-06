@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, ScrollView, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationProps } from '../../types';
-import { MAP_DIMENSIONS } from '../../components/map-header/constants/map.constants';
+import { MAP_DIMENSIONS } from '../../components/MapHeader/constants/map.constants';
 import { CustomHeader } from '../../components/CustomHeader';
 import { useLiveTracking } from '../../hooks/useLiveTracking';
 import { useInitialLocation } from '../../hooks/useInitialLocation';
@@ -15,7 +15,7 @@ import {
 import {
   CapturedMedia,
   LiveTrackingConfig,
-} from '../../components/map-header/types/map.types';
+} from '../../components/MapHeader/types/map.types';
 import { useAppDispatch, useAppSelector } from '../../redux/hook';
 import { fetchRingRouteById } from '../../redux/slices/ringRoutesSlice';
 import { Block, RingRoute } from '../../interfaces';
@@ -29,7 +29,9 @@ import { useOptimizedRoutes } from './hooks/useOptimizedRoutes';
 import OptimizedMapHeader from './components/OptimizedMapHeader';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
-const SCROLL_VIEW_HEIGHT = MAP_DIMENSIONS.defaultHeight + 30;
+const SCROLL_VIEW_HEIGHT = MAP_DIMENSIONS.defaultHeight + 60;
+
+console.log("SCROLL_VIEW_HEIGHT",SCROLL_VIEW_HEIGHT)
 
 const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   const { initialRegion, loading: locationLoading } = useInitialLocation();
@@ -71,7 +73,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
     toggleFollow,
     updateInterval,
   } = useLiveTracking({
-    routeId: ringData?.ringId || '',
+    routeId: Number(ringData?.ringId) || null,
     autoStart: false,
     updateInterval: 5000,
     enableHighAccuracy: true,
@@ -364,7 +366,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
       {/* Content */}
       <ScrollView
         style={{ flex: 1, marginTop: SCROLL_VIEW_HEIGHT }}
-        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 20 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Live Tracking Status */}

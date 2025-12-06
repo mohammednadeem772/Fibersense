@@ -13,9 +13,9 @@ import CustomButton from '../components/CustomButton';
 import { BleManager, Device } from 'react-native-ble-plx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator } from 'react-native-paper';
+import { LAST_CONNECTED_DEVICE_KEY } from '../storage/storageKeys';
 
 const bleManager = new BleManager();
-const LAST_CONNECTED_DEVICE_KEY = 'last_connected_gnss_device';
 
 // Define the type for a scanned/connected device
 interface DeviceData {
@@ -101,7 +101,11 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
             if (prev.findIndex(d => d.id === device.id) === -1) {
               return [
                 ...prev,
-                { id: device.id, name: device.name as string, rssi: device.rssi },
+                {
+                  id: device.id, // Convert string to number
+                  name: device.name as string,
+                  rssi: device.rssi,
+                },
               ];
             }
             return prev;
@@ -131,7 +135,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
 
       // Connect to the device ID
       let fullDevice: Device = await bleManager.connectToDevice(
-        deviceToConnect.id,
+        deviceToConnect?.id,
       );
 
       // Discover services and characteristics for communication
@@ -185,6 +189,21 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
       'USB Connection',
       'USB serial connection requires a dedicated native module setup (e.g., react-native-usb-serialport-for-android) to list and open ports.',
     );
+  };
+
+  const handleSkip = () => {
+    navigation.replace('Main');
+  };
+
+  const EmptyListComponent = () => {
+    if (!isScanning && scannedDevices.length === 0) {
+      return (
+        <Text className="text-center text-gray-500 mt-4">
+          No devices found. Ensure Bluetooth is on and device is discoverable.
+        </Text>
+      );
+    }
+    return null;
   };
 
   return (
@@ -280,7 +299,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
       )}
 
       {/* Scanned Devices List */}
-      <Text className="text-xl font-bold text-gray-800 mb-4">
+      <Text className="text-lg font-bold text-gray-800 mb-4">
         {scannedDevices.length > 0
           ? 'Available Devices'
           : isScanning
@@ -311,23 +330,15 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
           </TouchableOpacity>
         )}
         scrollEnabled={false} // Since it's inside a ScrollView
-        ListEmptyComponent={
-          !isScanning &&
-          scannedDevices.length === 0 && (
-            <Text className="text-center text-gray-500 mt-4">
-              No devices found. Ensure Bluetooth is on and device is
-              discoverable.
-            </Text>
-          )
-        }
+        ListEmptyComponent={EmptyListComponent}
       />
 
       {/* Next Button */}
       <CustomButton
         title="Continue to Main App"
-        onPress={() => navigation.navigate('Main')}
+        onPress={handleSkip}
         buttonClassName="bg-black py-4 rounded-lg mt-8"
-        textClassName="text-white text-center text-xl font-semibold"
+        textClassName="text-white text-center text-lg font-semibold"
       />
     </ScrollView>
   );

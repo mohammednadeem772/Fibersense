@@ -11,18 +11,9 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp as NativeStackNavigationProp } from '@react-navigation/stack';
 import IonIcon from 'react-native-vector-icons/Ionicons';
+import { RootStackParamList } from '../navigation/types';
 
 // Define navigation types based on your stack
-type RootStackParamList = {
-  Login: undefined;
-  Main: undefined;
-  SettingsPermission: undefined;
-  BluetoothConnection: undefined;
-  BlockOverview: undefined;
-  RingDetail: undefined;
-  CaptureDeviation: undefined;
-  BOQ: undefined;
-};
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -97,50 +88,6 @@ export const CustomHeader: React.FC<CustomHeaderProps> = ({
     );
   };
 
-  const renderTitleSection = () => {
-    if (!chipLabel) {
-      return (
-        <Text
-          className="text-xl font-bold flex-1 text-center"
-          style={[{ color: textColor }, titleStyle]}
-        >
-          {title}
-        </Text>
-      );
-    }
-
-    if (chipPosition === 'center') {
-      return (
-        <View className="flex-1 items-center">
-          <Text
-            className="text-xl font-bold text-center mb-1"
-            style={[{ color: textColor }, titleStyle]}
-          >
-            {title}
-          </Text>
-          {renderChip()}
-        </View>
-      );
-    }
-
-    return (
-      <View className="flex-1 flex-row items-center justify-center">
-        {chipPosition === 'left' && (
-          <View className="mr-2">{renderChip()}</View>
-        )}
-        <Text
-          className="text-xl font-bold"
-          style={[{ color: textColor }, titleStyle]}
-        >
-          {title}
-        </Text>
-        {chipPosition === 'right' && (
-          <View className="ml-2">{renderChip()}</View>
-        )}
-      </View>
-    );
-  };
-
   const renderLeftSection = () => {
     const shouldShowChip = chipLabel && chipPosition === 'left';
     return (
@@ -165,7 +112,7 @@ export const CustomHeader: React.FC<CustomHeaderProps> = ({
     return (
       <View className="flex-1 items-center justify-center">
         <Text
-          className="text-xl font-bold text-center"
+          className="text-lg font-bold text-center"
           style={[{ color: textColor }, titleStyle]}
         >
           {title}
@@ -192,7 +139,7 @@ export const CustomHeader: React.FC<CustomHeaderProps> = ({
 
     return (
       <View
-        className="px-4 py-4 mb-2 border-b flex-row items-center"
+        className="px-4 py-4 mb-2 border-b flex-row gap-2 items-center"
         style={[
           {
             backgroundColor,
@@ -202,33 +149,41 @@ export const CustomHeader: React.FC<CustomHeaderProps> = ({
           containerStyle,
         ]}
       >
-        {/* Left Section - Back Button + Left Chip */}
-        <View className="flex-1 flex-row items-center">
-          {showBackButton && (
-            <TouchableOpacity
-              onPress={handleBackPress}
-              className="flex-row items-center"
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <IonIcon name="arrow-back-outline" size={24} color={textColor} />
-            </TouchableOpacity>
-          )}
-          {shouldShowLeftChip && <View className="ml-2">{renderChip()}</View>}
-        </View>
+        <View className="flex-1 flex-row gap-2">
+          {/* Left Section - Back Button + Left Chip */}
+          <View className="flex-row items-center">
+            {showBackButton && (
+              <TouchableOpacity
+                onPress={handleBackPress}
+                className="flex items-center"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <IonIcon
+                  name="arrow-back-outline"
+                  size={24}
+                  color={textColor}
+                />
+              </TouchableOpacity>
+            )}
+            {shouldShowLeftChip && <View className="ml-2">{renderChip()}</View>}
+          </View>
 
-        {/* Center Section - Title + Center Chip */}
-        <View className="flex-1 items-center justify-center">
-          <Text
-            className="text-lg font-semibold text-center"
-            style={{ color: textColor }}
-          >
-            {title}
-          </Text>
-          {shouldShowCenterChip && <View className="mt-1">{renderChip()}</View>}
+          {/* Center Section - Title + Center Chip */}
+          <View className="flex-row items-center justify-center">
+            <Text
+              className="text-lg font-semibold text-center"
+              style={{ color: textColor }}
+            >
+              {title}
+            </Text>
+            {shouldShowCenterChip && (
+              <View className="mt-1">{renderChip()}</View>
+            )}
+          </View>
         </View>
 
         {/* Right Section - Right Chip + Custom Component */}
-        <View className="flex-1 flex-row justify-end items-center">
+        <View className="flex-row justify-end items-center">
           {shouldShowRightChip && <View className="mr-2">{renderChip()}</View>}
           {rightComponent}
         </View>

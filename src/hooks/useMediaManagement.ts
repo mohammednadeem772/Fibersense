@@ -1,5 +1,10 @@
 import { useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  CAPTURED_MEDIA_KEY,
+  DEVIATION_KEY,
+  DEVIATION_MEDIA_KEY,
+} from '../storage/storageKeys';
 
 export interface MediaItem {
   uri: string;
@@ -8,6 +13,7 @@ export interface MediaItem {
   location: {
     latitude: number;
     longitude: number;
+    altitude?: number;
   };
   title?: string;
   videoLocations?: Array<{
@@ -26,7 +32,7 @@ export const useMediaManagement = (ringId?: string) => {
       if (!ringId) return;
 
       const storedMedia = await AsyncStorage.getItem(
-        `deviation_media_${ringId}`,
+        `${DEVIATION_MEDIA_KEY}${ringId}`,
       );
       if (storedMedia) {
         const media = JSON.parse(storedMedia);
@@ -43,7 +49,7 @@ export const useMediaManagement = (ringId?: string) => {
       try {
         if (!ringId) return;
         await AsyncStorage.setItem(
-          `deviation_media_${ringId}`,
+          `${DEVIATION_MEDIA_KEY}${ringId}`,
           JSON.stringify(media),
         );
       } catch (error) {
@@ -78,7 +84,7 @@ export const useMediaManagement = (ringId?: string) => {
   const clearAllMedia = useCallback(async () => {
     setCapturedMedia([]);
     if (ringId) {
-      await AsyncStorage.removeItem(`deviation_media_${ringId}`);
+      await AsyncStorage.removeItem(`${DEVIATION_MEDIA_KEY}${ringId}`);
     }
   }, [ringId]);
 
@@ -102,10 +108,11 @@ export const useMediaManagement = (ringId?: string) => {
           videos: capturedMedia.filter(m => m.type === 'video').length,
         };
 
-        const deviationKey = `deviation_${ringId}_${Date.now()}`;
+        const deviationKey = `${DEVIATION_KEY}${ringId}_${Date.now()}`;
+        console.log("deviationData",JSON.stringify(deviationData));
         await AsyncStorage.setItem(deviationKey, JSON.stringify(deviationData));
         await AsyncStorage.setItem(
-          `captured_media_${ringId}`,
+          `${CAPTURED_MEDIA_KEY}${ringId}`,
           JSON.stringify(capturedMedia),
         );
 

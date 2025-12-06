@@ -1,29 +1,31 @@
 import React from 'react';
-import { TouchableOpacity, Text } from 'react-native';
-import { LucideIcon } from 'lucide-react-native';
+import { TouchableOpacity, Text, ActivityIndicator, View } from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
 
 interface CustomButtonProps {
   title: string;
   onPress: () => void;
   type?: 'primary' | 'outline' | 'custom';
-  icon?: LucideIcon; // optional icon component
+  icon?: keyof typeof Icon.glyphMap;
   iconPosition?: 'left' | 'right';
-  buttonClassName?: string; 
+  buttonClassName?: string;
   textClassName?: string;
   disabled?: boolean;
+  loading?: boolean; // NEW
 }
 
 const CustomButton: React.FC<CustomButtonProps> = ({
   title,
   onPress,
   type = 'primary',
-  icon: Icon,
+  icon,
   iconPosition = 'left',
   buttonClassName = '',
   textClassName = '',
   disabled = false,
+  loading = false,
 }) => {
-  // default style presets
+  // presets
   const baseButton = 'py-3.5 rounded-lg flex-row items-center justify-center';
   const baseText = 'text-white text-center text-lg font-semibold';
 
@@ -32,34 +34,52 @@ const CustomButton: React.FC<CustomButtonProps> = ({
       ? 'bg-black'
       : type === 'outline'
       ? 'border-2 border-black bg-transparent'
-      : ''; // for custom, no preset (user can pass class)
+      : '';
 
   const presetText =
     type === 'primary' ? 'text-white' : type === 'outline' ? 'text-black' : '';
 
+  const finalColor = presetText.includes('white') ? 'white' : 'black';
+
   return (
     <TouchableOpacity
-      disabled={disabled}
+      disabled={disabled || loading}
       onPress={onPress}
-      className={`${presetButton} ${buttonClassName ? buttonClassName : baseButton} ${
-        disabled ? 'opacity-70' : ''
+      className={`${presetButton} ${buttonClassName || baseButton} ${
+        disabled || loading ? 'opacity-60' : ''
       }`}
     >
-      {Icon && iconPosition === 'left' && (
-        <Icon
-          size={22}
-          color={presetText.includes('white') ? 'white' : 'black'}
-          className="mr-2"
+      {/* Loading Spinner */}
+      {loading && (
+        <ActivityIndicator
+          size="small"
+          color={finalColor}
+          style={{ marginRight: title ? 8 : 0 }}
         />
       )}
-      <Text className={`${presetText} ${textClassName ? textClassName : baseText}`}>
+
+      {/* Left Icon */}
+      {!loading && icon && iconPosition === 'left' && (
+        <Icon
+          name={icon}
+          size={22}
+          color={finalColor}
+          style={{ marginRight: 8 }}
+        />
+      )}
+
+      {/* Title */}
+      <Text className={`${presetText} ${textClassName || baseText}`}>
         {title}
       </Text>
-      {Icon && iconPosition === 'right' && (
+
+      {/* Right Icon */}
+      {!loading && icon && iconPosition === 'right' && (
         <Icon
+          name={icon}
           size={22}
-          color={presetText.includes('white') ? 'white' : 'black'}
-          className="ml-2"
+          color={finalColor}
+          style={{ marginLeft: 8 }}
         />
       )}
     </TouchableOpacity>

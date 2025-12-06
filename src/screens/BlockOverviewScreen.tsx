@@ -1,113 +1,232 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, FlatList, ListRenderItem } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Block, NavigationProps, RingRoute } from '../types';
-import { MAP_HEIGHT, MapHeader } from '../components/MapHeader';
+import { NavigationProps } from '../types';
 import { DynamicCard } from '../components/DynamicCard';
-import { ScrollView } from 'react-native-gesture-handler';
 import { CustomHeader } from '../components/CustomHeader';
-import { INITIAL_REGION } from '../data/dummyData';
 import { useInitialLocation } from '../hooks/useInitialLocation';
+import { Block, RingRoute } from '../interfaces';
+import { useAppDispatch, useAppSelector } from '../redux/hook';
+import { fetchBlockById } from '../redux/slices/blocksSlice';
+import { fetchRingRoutesByIds } from '../redux/slices/ringRoutesSlice';
+import { sampleCoordinates } from '../components/MapHeader/utils/map.utils';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { MAP_DIMENSIONS, MapHeader, MapRoute } from '../components/MapHeader';
+import { GPSMonitor } from '../components/GPSLChecker/components/GPSMonitor';
+const HEADER_HEIGHT = MAP_DIMENSIONS.defaultHeight + 16;
 
 const BlockOverviewScreen: React.FC<NavigationProps> = ({
   navigation,
   route,
 }) => {
-  const { initialRegion, loading } = useInitialLocation();
-  const [data, setData] = useState<Block | null>(null);
+  const { initialRegion, loading: locationLoading } = useInitialLocation();
+  console.log("initialRegion",initialRegion)
+  const dispatch = useAppDispatch();
+  const { blocks, loading, error } = useAppSelector(state => state.blocks);
+
+  const [blockData, setBlockData] = useState<Block | null>(null);
 
   useEffect(() => {
-    if (route?.params?.block) {
-      console.log("Routes-ring",route?.params?.block?.ringRoutes)
-      setData(route.params.block);
+    const block = route?.params?.block;
+    if (block?.id) {
+      console.log('📦 Fetching block:', block.id);
+      dispatch(fetchBlockById(block.id));
     }
-  }, [route?.params?.block]);
+  }, [dispatch, route?.params?.block]);
 
-  const handleRingAction = (ring: RingRoute) => {
-    // console.log(`Action for ring`, ring);
-    navigation.navigate('RingDetail', { ring, block: data });
-  };
+  useEffect(() => {
+    // If your API returns a single block object
+    if (blocks) {
+      setBlockData(blocks);
+      console.log('📦 Block data loaded:', blocks.name, blocks?.ringRoutes);
 
-  const renderRing = ({ item }: { item: RingRoute }) => (
-    <DynamicCard
-      variant="route"
-      data={{
-        name: item.name,
-        status: item.status,
-        totalGPs: item.totalGPs,
-        totalDistance: item.totalDistance,
-        distanceCovered: item.distanceCovered,
-        images: item.images,
-        videos: item.videos,
-        boq: item.boq,
-      }}
-      onPress={() => handleRingAction(item)}
-    />
+      // If block includes ringRoutes with IDs, fetch full ring route details
+      const ids =
+        blocks?.ringRoutes?.map((r: any) => r?.id).filter((id: any) => !!id) ||
+        [];
+      console.log('ids', ids);
+
+      if (ids.length > 0) {
+        // dispatch thunk and merge returned routes into blockData
+        dispatch(fetchRingRoutesByIds(ids))
+          .unwrap()
+          .then((fetchedRoutes: any[]) => {
+            console.log("action-fetchRingRoutesByIds2",fetchedRoutes);
+            setBlockData(prev => ({
+              ...(prev as Block),
+              ringRoutes: fetchedRoutes,
+            }));
+            console.log('📍 Fetched ring routes:', fetchedRoutes.length);
+          })
+          .catch(err => {
+            console.warn('Failed to fetch ring routes by ids', err);
+          });
+      }
+    }
+  }, [blocks, dispatch, route?.params?.block]);
+
+  // Convert ring routes to map routes
+  const mapRoutes = useMemo(() => {
+    const routes = blockData?.ringRoutes;
+    console.log('fetchRingRoutesByIds', routes);
+
+    if (!routes || routes.length === 0) return [];
+
+    return routes.map(ring => {
+      const raw =
+        ring.coords?.map((coord: any) => ({
+          latitude: coord.latitude,
+          longitude: coord.longitude,
+          title: coord.title,
+          description: coord.description,
+        })) ?? [];
+
+      const coords = raw.length > 800 ? sampleCoordinates(raw, 600) : raw;
+
+      return {
+        id: ring.id,
+        coords,
+        color: ring.color || '#3B82F6',
+        strokeWidth: 6,
+        isVisible: true,
+        // extra metadata for map popover/navigation
+        name: ring.name,
+        status: ring.status,
+        totalGPs: ring.totalGPs,
+        totalDistance: ring.totalDistance,
+        // keep the original ring so map events can navigate to full detail
+        raw: ring,
+      };
+    });
+  }, [blockData?.ringRoutes]) as MapRoute[];
+
+  // Handle ring card press
+  const handleRingPress = useCallback(
+    (ring: RingRoute) => {
+      console.log('📍 Opening ring:', ring.name);
+      navigation.navigate('RingDetail', { ring, block: blockData || null });
+    },
+    [navigation, blockData],
   );
 
-  const ListHeader = () => (
-    <>
-      {/* <MapHeader initialRegion={INITIAL_REGION} routes={ROUTE_COORDINATES} /> */}
-      <View className="mt-4">
+  // Render ring route card
+  const renderRing: ListRenderItem<RingRoute> = useCallback(
+    ({ item }) => {
+      const status = item.status ?? 'Not Started';
+
+      return (
         <DynamicCard
-          variant="info"
+          variant="route"
           data={{
-            name: data?.name || 'Unknown Block',
-            status: data?.status || 'Not Started',
-            dueDate: data?.dueDate || 'N/A',
-            gps: data?.gps || { completed: 0, total: 0 },
-            distance: data?.distance || { covered: 0, total: 0 },
+            name: item.name,
+            status: status,
+            totalGPs: item.totalGPs,
+            totalDistance: item.totalDistance,
+            distanceCovered: item.distanceCovered,
+            images: item.images,
+            videos: item.videos,
+            boq: item.boq,
           }}
+          onPress={() => handleRingPress(item)}
         />
-      </View>
-      <View className="px-4 mb-4">
-        <Text className="text-xl font-bold text-gray-900">Survey Routes</Text>
-      </View>
-    </>
+      );
+    },
+    [handleRingPress],
   );
 
-  if (!data || loading || !initialRegion) {
-    // Show loader or fallback when data is empty
+  // List header component
+  const ListHeader = useCallback(() => {
+    if (!blockData) return null;
+
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#000" />
-        <Text>Loading block data...</Text>
-      </View>
+      <>
+        <View className="mt-8">
+          <DynamicCard
+            variant="info"
+            data={{
+              name: blockData.name || 'Unknown Block',
+              status: blockData.status || 'Not Started',
+              dueDate: blockData.assignedDate || 'N/A',
+              gps: blockData.gps || { completed: 0, total: 0 },
+              distance: blockData.distance || { covered: 0, total: 0 },
+            }}
+            borderColor="border-blue-300"
+          />
+        </View>
+        <View className="px-4">
+          <Text className="text-lg font-bold text-gray-900">Survey Routes</Text>
+        </View>
+      </>
+    );
+  }, [blockData]);
+
+  // Key extractor
+  const keyExtractor = useCallback((item: RingRoute) => `ring-${item.id}`, []);
+
+  // Loading state
+  if (!blockData || loading || !initialRegion || locationLoading) {
+    return (
+      <LoadingSpinner text="Loading block data..." color="#000" size="large" />
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <LoadingSpinner
+        text="Error loading block data..."
+        color="#DC2626"
+        size="large"
+      />
     );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      <FlatList
-        data={data.ringRoutes || []}
-        renderItem={renderRing}
-        keyExtractor={item => item.id}
-        className="bg-gray-50 p-2"
-        ListHeaderComponent={<ListHeader />}
-        ListHeaderComponentStyle={{ marginTop: MAP_HEIGHT + 16 }}
-        stickyHeaderIndices={[]}
-        showsVerticalScrollIndicator={true}
-        contentContainerStyle={{ paddingBottom: 20 }}
-      />
-      {/* Sticky MapHeader outside FlatList */}
-      <ScrollView
-        className=" absolute flex-1 top-0 left-0 right-0 p-2 bg-white z-10"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 20 }}
-      >
-        <CustomHeader title={'Block Overview'} showBackButton={true} headerStyle='minimal' />
+      <GPSMonitor showWarning={false}>
+      <View className="absolute top-0 left-0 right-0 p-2 bg-white z-10">
+        <CustomHeader
+          title="Block Overview"
+          showBackButton={true}
+          headerStyle="minimal"
+        />
         <MapHeader
           initialRegion={initialRegion}
-          routes={
-            data?.ringRoutes?.map(ring => ({
-              id: ring.id,
-              color: ring.color,
-              coords: ring.coords,
-            })) || []
-          } //
+          routes={mapRoutes}
+          onRoutePress={pressedRoute => {
+            const ring = pressedRoute?.raw ?? pressedRoute;
+            navigation.navigate('RingDetail', { ring,block:blockData });
+          }}
+          showsUserLocation={true}
+          showsMyLocationButton={true}
           showAllRoutes={true}
+          controls={{
+            showZoom: true,
+            showFit: true,
+            showReset: true,
+            showFullScreen: false,
+            position: 'top-right',
+          }}
+          autoFitRoutes={true}
+          fitOnRoutesChange={true}
         />
-      </ScrollView>
+      </View>
+
+      {/* Ring Routes List */}
+      <FlatList
+        data={blockData.ringRoutes || []}
+        renderItem={renderRing}
+        keyExtractor={keyExtractor}
+        className="bg-gray-50 p-2 mt-6"
+        ListHeaderComponent={ListHeader}
+        ListHeaderComponentStyle={{ marginTop: HEADER_HEIGHT }}
+        showsVerticalScrollIndicator={true}
+        contentContainerStyle={{ paddingBottom: 20 }}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+      />
+    </GPSMonitor>
     </SafeAreaView>
   );
 };

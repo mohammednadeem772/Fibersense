@@ -1,75 +1,100 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 // hooks/useLiveLocation.ts
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Geolocation from '@react-native-community/geolocation';
-import { Platform, PermissionsAndroid } from 'react-native';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LOCATION_KEY } from '../utils/helper';
+import { check, request, PERMISSIONS, RESULTS } from 'react-native-permissions';
+import { LOCATION_KEY } from '../storage/storageKeys';
+
+type LocationType = {
+  latitude: number;
+  longitude: number;
+};
 
 export const useLiveLocation = () => {
-  const [location, setLocation] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
+  const [location, setLocation] = useState<LocationType | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const isGettingLocation = useRef(false);
 
-  const requestLocationPermission = async () => {
-    // console.log("Platform.OS",Platform.OS)
-    if (Platform.OS === 'android') {
-      const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-        {
-          title: 'Location Permission',
-          message: 'App needs access to your location',
-          buttonPositive: 'OK',
-        },
-      );
-      // console.log("granted",granted,PermissionsAndroid.RESULTS.GRANTED)
+  // ---------------------------
+  // CHECK + REQUEST PERMISSION
+  // ---------------------------
+  const getPermission = async () => {
+    const permission =
+      Platform.OS === 'android'
+        ? PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION
+        : PERMISSIONS.IOS.LOCATION_WHEN_IN_USE;
 
-      return granted === PermissionsAndroid.RESULTS.GRANTED;
-    }
-    return true; // iOS permission is handled automatically
+    const result = await check(permission);
+
+    if (result === RESULTS.GRANTED) return true;
+
+    const req = await request(permission);
+    return req === RESULTS.GRANTED;
   };
 
+  // ---------------------------
+  // GET CURRENT GPS LOCATION
+  // ---------------------------
   const getCurrentLocation = async () => {
-    const hasPermission = await requestLocationPermission();
-    console.log('hasPermission', hasPermission, 'location', location);
-    if (!hasPermission) return;
+    if (isGettingLocation.current) return;
+    isGettingLocation.current = true;
+
+    const hasPermission = await getPermission();
+    if (!hasPermission) {
+      console.warn('Location permission denied');
+      isGettingLocation.current = false;
+      return;
+    }
 
     Geolocation.getCurrentPosition(
-      async position => {
-        console.log('position', position);
-        const { latitude, longitude } = position.coords;
-        setLocation({ latitude, longitude });
-        // console.log("latitude",latitude)
-        await AsyncStorage.setItem(
-          LOCATION_KEY,
-          JSON.stringify({ latitude, longitude }),
-        );
+      async pos => {
+        const { latitude, longitude } = pos.coords;
+        const loc = { latitude, longitude };
+
+        setLocation(loc);
+        await AsyncStorage.setItem(LOCATION_KEY, JSON.stringify(loc));
         setIsReady(true);
+
+        isGettingLocation.current = false;
       },
-      error => console.warn('Error getting location:', error),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+      error => {
+        console.log('Location Error:', error.code, error.message);
+        isGettingLocation.current = false;
+      },
+      {
+        enableHighAccuracy: true,
+        // increase timeout to help slow GPS fixes
+        timeout: 30000,
+        maximumAge: 1000,
+      },
     );
   };
 
-  const loadLocationFromStorage = async () => {
+  // ---------------------------
+  // LOAD SAVED STORAGE LOCATION
+  // ---------------------------
+  const loadStoredLocation = async () => {
     try {
-      const stored = await AsyncStorage.getItem(LOCATION_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setLocation(parsed);
+      const value = await AsyncStorage.getItem(LOCATION_KEY);
+      if (value) {
+        setLocation(JSON.parse(value));
         setIsReady(true);
       }
-    } catch (error) {
-      console.warn('Error loading location from storage:', error);
+    } catch (err) {
+      console.log('Storage load error:', err);
     }
   };
 
+  // ---------------------------
+  // HOOK INIT
+  // ---------------------------
   useEffect(() => {
-    loadLocationFromStorage();
+    loadStoredLocation();
     getCurrentLocation();
 
-    const interval = setInterval(getCurrentLocation, 10000); // refresh every 10 seconds
+    const interval = setInterval(getCurrentLocation, 10000); // refresh every 10s
     return () => clearInterval(interval);
   }, []);
 

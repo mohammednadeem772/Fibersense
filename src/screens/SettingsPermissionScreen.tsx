@@ -7,10 +7,12 @@ import {
   openSettings,
   PERMISSIONS,
   RESULTS,
+  Permission,
 } from 'react-native-permissions';
 import PermissionSwitch from '../components/PermissionSwitch';
 import CustomButton from '../components/CustomButton';
 import { NavigationProps } from '../types';
+import { FIRST_TIME_KEY, PERMISSIONS_KEY } from '../storage/storageKeys';
 
 interface Permissions {
   location: boolean;
@@ -19,9 +21,6 @@ interface Permissions {
   bluetooth: boolean;
   usb: boolean;
 }
-
-const PERMISSIONS_KEY = 'user_permissions';
-const FIRST_TIME_KEY = 'first_time_login';
 
 const permissionItems: Array<{
   key: keyof Permissions;
@@ -48,7 +47,6 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
   const [firstTime, setFirstTime] = useState(true);
 
   const mountedRef = useRef(true);
-  
 
   useEffect(() => {
     mountedRef.current = true;
@@ -87,7 +85,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
     key: keyof Permissions,
   ): Promise<boolean> => {
     try {
-      let permissionToRequest: string | null = null;
+      let permissionToRequest: Permission | null = null;
 
       switch (key) {
         case 'location':
@@ -191,6 +189,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
   const handleContinue = async () => {
     try {
       if (firstTime) await AsyncStorage.setItem(FIRST_TIME_KEY, 'false');
+      await AsyncStorage.setItem(PERMISSIONS_KEY, JSON.stringify(permissions));
       navigation.navigate('BluetoothConnection');
     } catch (err) {
       console.error('handleContinue error:', err);
@@ -224,7 +223,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
         title="Continue"
         onPress={handleContinue}
         buttonClassName="bg-black py-4 rounded-lg mb-4"
-        textClassName="text-white text-center text-xl font-semibold"
+        textClassName="text-white text-center text-lg font-semibold"
       />
     </ScrollView>
   );

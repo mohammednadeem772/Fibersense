@@ -1,7 +1,6 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Animated } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { ActivityIndicator } from 'react-native';
 
 interface StatusViewProps {
@@ -27,11 +26,33 @@ const StatusView: React.FC<StatusViewProps> = ({
   activityIndicatorSize = 'large',
   activityIndicatorColor = '#2563EB',
 }) => {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Fade in when component mounts or state changes
+    if (loading || error) {
+      fadeAnim.setValue(0);
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    }
+
+    // Cleanup: fade out on unmount
+    return () => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    };
+  }, [loading, error, fadeAnim]);
+
   if (loading) {
     return (
       <Animated.View
-        entering={FadeIn}
-        exiting={FadeOut}
+        style={{ opacity: fadeAnim }}
         className={`flex justify-center items-center p-4 ${
           fullScreen ? 'flex-1 w-full h-full' : ''
         }`}
@@ -58,8 +79,7 @@ const StatusView: React.FC<StatusViewProps> = ({
   if (error) {
     return (
       <Animated.View
-        entering={FadeIn}
-        exiting={FadeOut}
+        style={{ opacity: fadeAnim }}
         className={`flex justify-center items-center p-4 ${
           fullScreen ? 'flex-1 w-full h-full' : ''
         }`}

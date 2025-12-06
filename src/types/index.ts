@@ -1,24 +1,42 @@
+import { NavigationProp } from '@react-navigation/native';
+import { RootStackParamList } from '../navigation/types';
+
 export interface User {
-  id: string;
-  name: string;
   email: string;
-  type: 'Surveyor' | 'Supervisor' | 'Admin';
-  phone?: string;
+  firstName: string;
+  id: number;
+  lastLoginAt: string;
+  lastName: string;
+  phone: string;
+  role?: Role;
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  username: string;
+  type?: 'Surveyor' | 'Supervisor' | 'Admin';
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  displayName: string;
+  canSurvey: boolean;
+  canVerify: boolean;
+  canApprove: boolean;
+  canAssign: boolean;
 }
 
 export interface Block {
-  id: string;
+  id: number;
   name: string;
   dueDate: string;
   gps: { completed: number; total: number };
   distance: { covered: number; total: number };
-  status: 'In Progress' | 'Not Started' | 'Completed'|'Assigned'|'Review';
+  status: 'In Progress' | 'Not Started' | 'Completed' | 'Assigned' | 'Review';
   // The main block object needs the ring routes attached
   ringRoutes?: RingRoute[];
 }
 
 export interface RingRoute {
-  id: string;
+  id: number;
   name: string;
   status: 'In Progress' | 'Not Started' | 'Completed';
   totalGPs: number;
@@ -27,19 +45,19 @@ export interface RingRoute {
   images?: number;
   videos?: number;
   boq?: number;
-  startDateTime?:string;
-  endDateTime?:string;
-  color?:string,
-  coords?:Coordinates[]
+  startDateTime?: string;
+  endDateTime?: string;
+  color?: string;
+  coords?: Coordinates[];
 }
 
 export interface Coordinates {
-  latitude: number
-  longitude: number
+  latitude: number;
+  longitude: number;
 }
 
 export interface Ring {
-  id: string;
+  id: number;
   name: string;
   blockId: string;
   gps: { completed: number; total: number };
@@ -48,8 +66,8 @@ export interface Ring {
   videos: number;
   boq: number;
   status: 'In Progress' | 'Completed' | 'Not Started';
-  startDateTime?:string;
-  endDateTime?:string;
+  startDateTime?: string;
+  endDateTime?: string;
 }
 
 export interface Location {
@@ -67,7 +85,7 @@ export interface Surveyor {
 }
 
 export interface BOQItem {
-  id: string;
+  id: number;
   description: string;
   quantity: number;
   unit: string;
@@ -75,7 +93,6 @@ export interface BOQItem {
 }
 
 export interface NavigationProps {
-  navigation: any;
+  navigation: NavigationProp<RootStackParamList>;
   route?: any;
 }
-
