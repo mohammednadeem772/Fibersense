@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -15,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { CustomHeader } from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import { STORAGE_KEY } from '../storage/storageKeys';
+import { useAlert } from '../components/AlertProvider';
 
 
 
@@ -28,6 +28,7 @@ interface MeterReading {
 const MeterReadingsListScreen: React.FC<{ navigation: any }> = ({
   navigation,
 }) => {
+  const { showAlert } = useAlert();
   const [readings, setReadings] = useState<MeterReading[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,7 +47,7 @@ const MeterReadingsListScreen: React.FC<{ navigation: any }> = ({
       }
     } catch (error) {
       console.error('Error loading readings:', error);
-      Alert.alert('Error', 'Failed to load readings');
+      showAlert('Error', 'Failed to load readings');
     } finally {
       setLoading(false);
     }
@@ -97,7 +98,7 @@ const MeterReadingsListScreen: React.FC<{ navigation: any }> = ({
   };
 
   const handleCardPress = (reading: MeterReading) => {
-    Alert.alert(
+    showAlert(
       'Reading Details',
       `Reading: ${reading.reading}\nLocation: ${reading.location.lat.toFixed(
         6,
@@ -120,10 +121,10 @@ const MeterReadingsListScreen: React.FC<{ navigation: any }> = ({
       const updatedReadings = readings.filter(r => r.id !== id);
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedReadings));
       setReadings(updatedReadings);
-      Alert.alert('Success', 'Reading deleted successfully');
+      showAlert('Success', 'Reading deleted successfully');
     } catch (error) {
       console.error('Error deleting reading:', error);
-      Alert.alert('Error', 'Failed to delete reading');
+      showAlert('Error', 'Failed to delete reading');
     }
   };
 

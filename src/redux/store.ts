@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import authReducer from './slices/authSlice';
 import locationReducer from './slices/locationSlice';
 import surveyReducer from './slices/surveySlice';
@@ -6,17 +6,34 @@ import trackingReducer from './slices/trackingSlice';
 import surveyorReducer from './slices/surveyorSlice';
 import blocksReducer from './slices/blocksSlice';
 import routeReducer from './slices/ringRoutesSlice';
+import permissionReducer from './slices/permissionSlice';
+
+// Combine all reducers
+const appReducer = combineReducers({
+  auth: authReducer,
+  permissions: permissionReducer,
+  location: locationReducer,
+  survey: surveyReducer,
+  tracking: trackingReducer,
+  surveyor: surveyorReducer,
+  blocks: blocksReducer,
+  route: routeReducer,
+});
+
+// Root reducer that can reset the entire state
+const rootReducer = (state: any, action: any) => {
+  console.log("action-type",action.type);
+  // When logout action is dispatched, reset ALL slices to initial state
+  if (action.type === 'auth/logoutUser/fulfilled' || action.type === 'auth/resetAuth') {
+    console.log('🧹 Clearing entire Redux store on logout');
+    state = undefined; // This resets ALL slices to their initial state
+  }
+  
+  return appReducer(state, action);
+};
 
 export const store = configureStore({
-  reducer: {
-    auth: authReducer,
-    location: locationReducer,
-    survey: surveyReducer,
-    tracking: trackingReducer,
-    surveyor: surveyorReducer,
-    blocks: blocksReducer,
-    route: routeReducer,
-  },
+  reducer: rootReducer,
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
       serializableCheck: {

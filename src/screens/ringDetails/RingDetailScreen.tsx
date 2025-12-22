@@ -1,6 +1,6 @@
-// screens/RingDetailScreen.tsx
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { View, ScrollView, Alert } from 'react-native';
+// screens/RingDetailScreen.tsx - With auto-center fix
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { View, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationProps } from '../../types';
 import { MAP_DIMENSIONS } from '../../components/MapHeader/constants/map.constants';
@@ -28,12 +28,12 @@ import CompleteButton from './components/CompleteButton';
 import { useOptimizedRoutes } from './hooks/useOptimizedRoutes';
 import OptimizedMapHeader from './components/OptimizedMapHeader';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { useAlert } from '../../components/AlertProvider';
 
 const SCROLL_VIEW_HEIGHT = MAP_DIMENSIONS.defaultHeight + 60;
 
-console.log("SCROLL_VIEW_HEIGHT",SCROLL_VIEW_HEIGHT)
-
 const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
+  const { showAlert } = useAlert();
   const { initialRegion, loading: locationLoading } = useInitialLocation();
   const dispatch = useAppDispatch();
   const { currentRoute, loading, error } = useAppSelector(state => state.route);
@@ -41,6 +41,9 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   const [ringData, setRingData] = useState<RingRoute | null>(null);
   const [capturedMedia, setCapturedMedia] = useState<CapturedMedia[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+
+  // ✅ Ref to access map programmatically
+  const mapHeaderRef = useRef<{ centerOnLocation: (lat: number, lng: number) => void }>(null);
 
   const block: Block | undefined = route.params?.block;
 
@@ -53,7 +56,6 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   }, [dispatch, route?.params?.ring]);
 
   useEffect(() => {
-    // If your API returns a single block object
     if (currentRoute) {
       setRingData(currentRoute);
       console.log('📦 Ring data loaded:', currentRoute.name);
@@ -75,10 +77,41 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   } = useLiveTracking({
     routeId: Number(ringData?.ringId) || null,
     autoStart: false,
-    updateInterval: 5000,
+    updateInterval: 2000,
     enableHighAccuracy: true,
-    distanceFilter: 5,
+    distanceFilter: 1,
   });
+
+  // ✅ Center map on current location when tracking starts
+  useEffect(() => {
+    if (isTracking && currentLocation && trackedPoints.length === 1) {
+      // When tracking just started (only 1 point = initial point)
+      console.log('🎯 Centering map on current location:', {
+        lat: currentLocation.latitude,
+        lng: currentLocation.longitude,
+      });
+
+      // Small delay to ensure map is ready
+      setTimeout(() => {
+        if (mapHeaderRef.current?.centerOnLocation) {
+          mapHeaderRef.current.centerOnLocation(
+            currentLocation.latitude,
+            currentLocation.longitude,
+          );
+        }
+      }, 500);
+    }
+  }, [isTracking, currentLocation, trackedPoints.length]);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('📊 Tracking Update:', {
+      active: isTracking,
+      points: trackedPoints.length,
+      distance: `${(totalDistance / 1000).toFixed(3)}km`,
+      duration: `${trackingStats.duration}s`,
+    });
+  }, [isTracking, trackedPoints.length, totalDistance, trackingStats.duration]);
 
   // Load captured media from storage
   const loadCapturedMedia = useCallback(async () => {
@@ -166,7 +199,14 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   const handleStartTracking = useCallback(async (): Promise<void> => {
     if (isTracking) return;
     console.log('▶️ Starting live tracking...');
-    await startLiveTracking();
+    const started = await startLiveTracking();
+    if (!started) {
+      showAlert(
+        'Tracking Failed',
+        'Unable to start tracking. Please check GPS permissions and location services.',
+        [{ text: 'OK' }]
+      );
+    }
   }, [isTracking, startLiveTracking]);
 
   // Handle stop tracking with confirmation
@@ -176,11 +216,11 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
       return;
     }
 
-    Alert.alert(
+    showAlert(
       'Stop Live Tracking',
-      `Stop tracking? You have captured ${trackedPoints.length} points over ${
-        trackingStats.duration
-      } seconds.\n\nTotal distance: ${(totalDistance / 1000).toFixed(2)}km`,
+      `Stop tracking?\n\n• ${trackedPoints.length} points captured\n• ${(
+        totalDistance / 1000
+      ).toFixed(2)}km traveled\n• ${trackingStats.duration} seconds elapsed`,
       [
         { text: 'Continue Tracking', style: 'cancel' },
         {
@@ -192,7 +232,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
     );
   }, [trackedPoints, trackingStats, totalDistance, stopLiveTracking]);
 
-  // Live tracking configuration for map
+  // Live tracking configuration
   const liveTrackingConfig = useMemo((): LiveTrackingConfig | undefined => {
     if (!ringData) return undefined;
 
@@ -201,15 +241,18 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
       isFollowing,
       currentLocation: currentLocation
         ? {
-            latitude: currentLocation.latitude,
-            longitude: currentLocation.longitude,
-            accuracy: currentLocation.accuracy,
+            latitude: Number(currentLocation.latitude),
+            longitude: Number(currentLocation.longitude),
+            accuracy: currentLocation.accuracy
+              ? Number(currentLocation.accuracy)
+              : undefined,
           }
         : undefined,
       trackedPoints: trackedPoints.map(point => ({
-        latitude: point.latitude,
-        longitude: point.longitude,
-        accuracy: point.accuracy,
+        latitude: Number(point.latitude),
+        longitude: Number(point.longitude),
+        accuracy: point.accuracy ? Number(point.accuracy) : undefined,
+        timestamp: point.timestamp,
       })),
       onStartTracking: handleStartTracking,
       onStopTracking: handleStopTracking,
@@ -221,8 +264,8 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
     isFollowing,
     currentLocation,
     trackedPoints,
-    handleStartTracking, // ✅ Added
-    handleStopTracking, // ✅ Added
+    handleStartTracking,
+    handleStopTracking,
     toggleFollow,
   ]);
 
@@ -237,7 +280,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
 
   // Handle media press
   const handleMediaPress = useCallback((media: CapturedMedia) => {
-    Alert.alert(
+    showAlert(
       'Captured Media',
       `Type: ${media.type.toUpperCase()}\nDate: ${new Date(
         media.timestamp,
@@ -248,12 +291,12 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
     );
   }, []);
 
-  // Complete ringData and save all data
+  // Complete ring
   const completeRing = useCallback(async () => {
     if (isTracking) {
-      Alert.alert(
+      showAlert(
         'Tracking Active',
-        'Please stop live tracking before completing the ringData?.',
+        'Please stop live tracking before completing the ring.',
         [{ text: 'OK' }],
       );
       return;
@@ -272,21 +315,24 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
         trackingDuration: trackingStats.duration,
         pointsCount: trackedPoints.length,
         startTime: trackingStats.startTime,
-        completed: false // false is in progress or true is completed
+        completed: false,
       };
 
-      console.log("completedRingData",completedRingData);
+      console.log('💾 Saving completed ring data:', {
+        points: trackedPoints.length,
+        distance: `${(totalDistance / 1000).toFixed(2)}km`,
+        duration: `${trackingStats.duration}s`,
+      });
 
       await AsyncStorage.setItem(
         `${COMPLETED_RING_KEY}${ringData?.id}`,
         JSON.stringify(completedRingData),
       );
 
-      // Clear temporary storage
       await AsyncStorage.removeItem(`${CAPTURED_MEDIA_KEY}${ringData?.id}`);
       await AsyncStorage.removeItem(`${DEVIATION_MEDIA_KEY}${ringData?.id}`);
 
-      Alert.alert(
+      showAlert(
         'Ring Completed!',
         `Survey data saved successfully!\n\n• ${
           trackedPoints.length
@@ -303,8 +349,8 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
         ],
       );
     } catch (error) {
-      console.error('Error completing ringData:', error);
-      Alert.alert('Error', 'Failed to complete ringData?. Please try again.');
+      console.error('❌ Error completing ring:', error);
+      showAlert('Error', 'Failed to complete ring. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -322,11 +368,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
   // Loading state
   if (loading || locationLoading || !initialRegion) {
     return (
-      <LoadingSpinner
-        text="Loading ring data data..."
-        color="#000"
-        size="large"
-      />
+      <LoadingSpinner text="Loading ring data..." color="#000" size="large" />
     );
   }
 
@@ -355,6 +397,7 @@ const RingDetailScreen: React.FC<NavigationProps> = ({ navigation, route }) => {
         />
 
         <OptimizedMapHeader
+          ref={mapHeaderRef}
           initialRegion={initialRegion}
           routes={mapRoutes}
           capturedMedia={mapMedia}

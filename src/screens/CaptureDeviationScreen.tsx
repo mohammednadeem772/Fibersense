@@ -5,12 +5,11 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import { NavigationProps } from '../types';
-import { RootState } from '../store/store';
+import { RootState } from '../redux/store';
 import { Camera } from 'react-native-vision-camera';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { CustomHeader } from '../components/CustomHeader';
@@ -21,11 +20,14 @@ import { useVideoRecording } from '../hooks/useVideoRecording';
 import { CameraPreview } from '../components/CameraPreview';
 import { MediaPreviewModal } from '../components/MediaPreviewModal';
 import { MediaGrid } from '../components/MediaGrid';
+import CustomButton from '../components/CustomButton';
+import { useAlert } from '../components/AlertProvider';
 
 const CaptureDeviationScreen: React.FC<NavigationProps> = ({
   navigation,
   route,
 }) => {
+  const { showAlert } = useAlert();
   const { ringId, currentLocation: initialLocation } = route.params || {};
 
   // Redux location (fallback)
@@ -254,7 +256,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
   // ✅ Camera functions with GPS validation
   const handleTakePhoto = async (): Promise<void> => {
     if (!cameraRef.current || isRecording) {
-      Alert.alert('Error', 'Camera not ready or currently recording');
+      showAlert('Error', 'Camera not ready or currently recording');
       return;
     }
 
@@ -263,7 +265,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
     const hasValidLocation = currentLoc.latitude !== 0 || currentLoc.longitude !== 0;
 
     if (!hasValidLocation) {
-      Alert.alert(
+      showAlert(
         'Location Required',
         'Unable to get location. Please ensure GPS is enabled and try again.',
         [
@@ -307,7 +309,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
 
       await addMedia(newMedia);
 
-      Alert.alert(
+      showAlert(
         'Success',
         `Photo captured!\nLocation: ${photoLocation.latitude.toFixed(
           6,
@@ -319,7 +321,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
       );
     } catch (error) {
       console.error('❌ Error taking photo:', error);
-      Alert.alert('Error', 'Failed to capture photo. Please try again.');
+      showAlert('Error', 'Failed to capture photo. Please try again.');
     } finally {
       setIsCapturing(false);
     }
@@ -327,7 +329,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
 
   const handleStartRecording = async (): Promise<void> => {
     if (!cameraRef.current) {
-      Alert.alert('Error', 'Camera not ready');
+      showAlert('Error', 'Camera not ready');
       return;
     }
 
@@ -336,7 +338,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
     const hasValidLocation = currentLoc.latitude !== 0 || currentLoc.longitude !== 0;
 
     if (!hasValidLocation) {
-      Alert.alert(
+      showAlert(
         'Location Required',
         'Unable to get location. Please ensure GPS is enabled and try again.',
         [
@@ -395,7 +397,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
                 )
               : 0;
 
-          Alert.alert(
+          showAlert(
             'Success',
             `Video recorded!\nDuration: ${duration}s\nLocations tracked: ${videoLocations.length}`,
           );
@@ -405,7 +407,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
           stopLocationTracking();
           setIsRecording(false);
           setIsCapturing(false);
-          Alert.alert('Error', 'Failed to record video. Please try again.');
+          showAlert('Error', 'Failed to record video. Please try again.');
         },
       });
     } catch (error) {
@@ -413,7 +415,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
       stopLocationTracking();
       setIsRecording(false);
       setIsCapturing(false);
-      Alert.alert('Error', 'Failed to start recording. Please try again.');
+      showAlert('Error', 'Failed to start recording. Please try again.');
     }
   };
 
@@ -436,7 +438,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
   };
 
   const handleDeleteMedia = async (media: MediaItem): Promise<void> => {
-    Alert.alert('Delete Media', 'Are you sure you want to delete this media?', [
+    showAlert('Delete Media', 'Are you sure you want to delete this media?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -457,7 +459,7 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
 
   const handleCancel = (): void => {
     if (capturedMedia.length > 0 || description.trim()) {
-      Alert.alert(
+      showAlert(
         'Discard Changes',
         'You have unsaved media and description. Are you sure you want to discard?',
         [
@@ -479,64 +481,65 @@ const CaptureDeviationScreen: React.FC<NavigationProps> = ({
   };
 
   const handleSaveDeviation = async (): Promise<void> => {
-    if (!description.trim()) {
-      Alert.alert(
-        'Description Required',
-        'Please provide a deviation description before saving.',
-      );
-      return;
-    }
+    navigation.goBack();
+    // if (!description.trim()) {
+    //   showAlert(
+    //     'Description Required',
+    //     'Please provide a deviation description before saving.',
+    //   );
+    //   return;
+    // }
 
-    if (capturedMedia.length === 0) {
-      Alert.alert(
-        'Media Required',
-        'Please capture at least one photo or video before saving.',
-      );
-      return;
-    }
+    // if (capturedMedia.length === 0) {
+    //   showAlert(
+    //     'Media Required',
+    //     'Please capture at least one photo or video before saving.',
+    //   );
+    //   return;
+    // }
 
-    const currentLoc = getCurrentLocation();
+    // const currentLoc = getCurrentLocation();
     
-    if (currentLoc.latitude === 0 && currentLoc.longitude === 0) {
-      Alert.alert(
-        'Location Required',
-        'Valid location data is required to save deviation. Please ensure GPS is enabled and has acquired your location.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Enable GPS', onPress: handleEnableGPS },
-        ]
-      );
-      return;
-    }
+    // if (currentLoc.latitude === 0 && currentLoc.longitude === 0) {
+    //   showAlert(
+    //     'Location Required',
+    //     'Valid location data is required to save deviation. Please ensure GPS is enabled and has acquired your location.',
+    //     [
+    //       { text: 'Cancel', style: 'cancel' },
+    //       { text: 'Enable GPS', onPress: handleEnableGPS },
+    //     ]
+    //   );
+    //   return;
+    // }
 
-    try {
-      const deviationData = await saveDeviation(description, currentLoc);
+    // try {
+    //   const deviationData = await saveDeviation(description, currentLoc);
 
-      Alert.alert(
-        'Deviation Saved!',
-        `Deviation captured successfully!\n\n• ${
-          capturedMedia.length
-        } media items\n• Location: ${currentLoc.latitude.toFixed(
-          6,
-        )}, ${currentLoc.longitude.toFixed(
-          6,
-        )}\n• Description: ${description.trim()}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              setDescription('');
-              clearAllMedia();
-              stopLiveTracking();
-              navigation.goBack();
-            },
-          },
-        ],
-      );
-    } catch (error) {
-      console.error('❌ Error saving deviation:', error);
-      Alert.alert('Error', 'Failed to save deviation. Please try again.');
-    }
+    //   showAlert(
+    //     'Deviation Saved!',
+    //     `Deviation captured successfully!\n\n• ${
+    //       capturedMedia.length
+    //     } media items\n• Location: ${currentLoc.latitude.toFixed(
+    //       6,
+    //     )}, ${currentLoc.longitude.toFixed(
+    //       6,
+    //     )}\n• Description: ${description.trim()}`,
+    //     [
+    //       {
+    //         text: 'OK',
+    //         onPress: () => {
+    //           setDescription('');
+    //           clearAllMedia();
+    //           stopLiveTracking();
+    //           navigation.goBack();
+    //         },
+    //       },
+    //     ],
+    //   );
+    // } catch (error) {
+    //   console.error('❌ Error saving deviation:', error);
+    //   showAlert('Error', 'Failed to save deviation. Please try again.');
+    // }
   };
 
   const currentLoc = getCurrentLocation();
@@ -921,34 +924,23 @@ const SaveButton: React.FC<{
   onSave: () => void;
   isDisabled: boolean;
   isLoading: boolean;
-}> = ({ onSave, isDisabled, isLoading }) => (
-  <TouchableOpacity
-    className={`rounded-lg py-4 items-center ${
-      isDisabled ? 'bg-gray-300' : 'bg-purple-600'
-    }`}
-    onPress={onSave}
-    disabled={isDisabled}
-  >
-    <View className="flex-row items-center">
-      {isLoading ? (
-        <ActivityIndicator size="small" color="#9CA3AF" />
-      ) : (
-        <Icon
-          name="checkmark-circle"
-          size={20}
-          color={isDisabled ? '#9CA3AF' : 'white'}
-        />
-      )}
-      <Text
-        className={`text-base font-semibold ml-2 ${
-          isDisabled ? 'text-gray-500' : 'text-white'
-        }`}
-      >
-        {isLoading ? 'Saving Deviation...' : 'Save Deviation'}
-      </Text>
-    </View>
-  </TouchableOpacity>
-);
+}> = ({ onSave, isDisabled, isLoading }) => {
+  return (
+    <CustomButton
+      title={isLoading ? 'Saving Deviation...' : 'Save Deviation'}
+      onPress={onSave}
+      disabled={isDisabled}
+      loading={isLoading}
+      buttonClassName={`rounded-lg py-4 items-center flex-row justify-center ${
+        isDisabled ? 'bg-gray-300' : 'bg-black'
+      }`}
+      textClassName={`text-base font-semibold ml-2 ${
+        isDisabled ? 'text-gray-500' : 'text-white'
+      }`}
+    />
+  );
+};
+
 
 const RequirementsInfo: React.FC<{
   hasDescription: boolean;

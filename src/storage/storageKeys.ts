@@ -15,6 +15,7 @@ export const STATIC_KEYS = [
   STORAGE_KEY,
   PERMISSIONS_KEY,
   FIRST_TIME_KEY,
+  LAST_CONNECTED_DEVICE_KEY,
 ];
 
 export const COMPLETED_RING_KEY = 'completed_ring_';
@@ -23,6 +24,10 @@ export const DEVIATION_MEDIA_KEY = 'deviation_media_';
 export const DEVIATION_KEY = 'deviation_';
 
 export const DYNAMIC_PREFIXES = [
+  '@app_',
+  '@auth_',
+  '@user_',
+  '@cache_',
   COMPLETED_RING_KEY,
   CAPTURED_MEDIA_KEY,
   DEVIATION_MEDIA_KEY,

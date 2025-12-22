@@ -7,7 +7,6 @@ import {
   Dimensions,
   Platform,
   KeyboardAvoidingView,
-  Alert,
   StatusBar,
   Animated,
   TouchableOpacity,
@@ -28,6 +27,7 @@ import { CustomHeader } from '../components/CustomHeader';
 import CustomButton from '../components/CustomButton';
 import Slider from '@react-native-community/slider';
 import { STORAGE_KEY } from '../storage/storageKeys';
+import { useAlert } from '../components/AlertProvider';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const PREVIEW_HEIGHT = 360;
@@ -40,6 +40,7 @@ interface MeterReading {
 }
 
 const MeterScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
+  const { showAlert } = useAlert();
   const devices = useCameraDevices();
   const device = devices.find(d => d.position === 'back') || devices[0];
   const cameraRef = useRef<Camera>(null);
@@ -141,7 +142,7 @@ const MeterScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
   const handleSaveReading = async () => {
     if (!reading || !location) {
-      Alert.alert('Error', 'No reading or location available');
+      showAlert('Error', 'No reading or location available');
       return;
     }
     setIsSaving(true);
@@ -154,11 +155,11 @@ const MeterScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     const success = await saveReadingToStorage(newReading);
     setIsSaving(false);
     if (success) {
-      Alert.alert('Success', 'Meter reading saved successfully!', [
+      showAlert('Success', 'Meter reading saved successfully!', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } else {
-      Alert.alert('Error', 'Failed to save reading. Please try again.');
+      showAlert('Error', 'Failed to save reading. Please try again.');
     }
   };
 

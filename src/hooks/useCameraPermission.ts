@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react';
-import { Alert } from 'react-native';
 import { Camera } from 'react-native-vision-camera';
+import { useAlert } from '../components/AlertProvider';
 
 export const useCameraPermission = () => {
+  const { showAlert } = useAlert();
   const [hasCameraPermission, setHasCameraPermission] =
     useState<boolean>(false);
   const [isPermissionChecking, setIsPermissionChecking] =
@@ -21,7 +22,7 @@ export const useCameraPermission = () => {
       setHasCameraPermission(hasPermission);
 
       if (!hasPermission) {
-        Alert.alert(
+        showAlert(
           'Camera Permission Required',
           'This app needs camera and microphone permissions to capture photos and videos.',
           [

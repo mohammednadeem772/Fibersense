@@ -4,8 +4,12 @@ import {
   AUTH_TOKEN_KEY,
   DYNAMIC_PREFIXES,
   REFRESH_TOKEN_KEY,
-  STATIC_KEYS,
   USER_INFO_KEY,
+  PERMISSIONS_KEY,
+  LAST_CONNECTED_DEVICE_KEY,
+  FIRST_TIME_KEY,
+  LOCATION_KEY,
+  STORAGE_KEY,
 } from './storageKeys';
 
 // Store auth token
@@ -66,20 +70,56 @@ export const getUserInfo = async (): Promise<User | null> => {
   }
 };
 
-// Clear all tokens and user info
+// Clear all tokens and user info - UPDATED to clear ALL auth-related data
 export const clearTokens = async (): Promise<void> => {
   try {
+    // Get all keys
     const allKeys = await AsyncStorage.getAllKeys();
+
+    // Create a list of all auth-related keys to remove
+    const keysToRemove = [
+      AUTH_TOKEN_KEY,
+      REFRESH_TOKEN_KEY,
+      USER_INFO_KEY,
+      PERMISSIONS_KEY,
+      LAST_CONNECTED_DEVICE_KEY,
+      FIRST_TIME_KEY,
+      LOCATION_KEY,
+      STORAGE_KEY,
+    ];
+
+    // Add dynamic keys that start with specified prefixes
     const dynamicKeys = allKeys.filter(key =>
       DYNAMIC_PREFIXES.some(prefix => key.startsWith(prefix)),
     );
 
-    const keysToRemove = [...STATIC_KEYS, ...dynamicKeys];
+    // Combine static and dynamic keys
+    const allKeysToRemove = [...keysToRemove, ...dynamicKeys];
 
-    if (keysToRemove.length > 0) {
-      await AsyncStorage.multiRemove(keysToRemove);
+    // Remove all auth-related data
+    if (allKeysToRemove.length > 0) {
+      await AsyncStorage.multiRemove(allKeysToRemove);
+      console.log('Cleared tokens and auth data:', allKeysToRemove);
     }
   } catch (error) {
     console.error('Error clearing tokens:', error);
+    throw error;
+  }
+};
+
+export const clearJSessionCookie = async (baseUrl: string) => {
+  try {
+    // Make a request to the logout endpoint with credentials
+    // This should clear the JSESSIONID on the server
+    await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include', // Include cookies
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    console.log('✅ Cookie clearing request sent to server');
+  } catch (error) {
+    console.error('❌ Failed to clear cookie on server:', error);
   }
 };

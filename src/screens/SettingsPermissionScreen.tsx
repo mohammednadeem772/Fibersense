@@ -1,6 +1,6 @@
 // SettingsPermissionScreen.tsx - Permission Only, Clean & Reusable
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, Platform, Alert } from 'react-native';
+import { View, Text, ScrollView, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   request,
@@ -13,6 +13,7 @@ import PermissionSwitch from '../components/PermissionSwitch';
 import CustomButton from '../components/CustomButton';
 import { NavigationProps } from '../types';
 import { FIRST_TIME_KEY, PERMISSIONS_KEY } from '../storage/storageKeys';
+import { useAlert } from '../components/AlertProvider';
 
 interface Permissions {
   location: boolean;
@@ -37,6 +38,7 @@ const permissionItems: Array<{
 const SettingsPermissionScreen: React.FC<NavigationProps> = ({
   navigation,
 }) => {
+  const { showAlert } = useAlert();
   const [permissions, setPermissions] = useState<Permissions>({
     location: false,
     camera: false,
@@ -148,7 +150,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
           setPermissions(updated);
           await AsyncStorage.setItem(PERMISSIONS_KEY, JSON.stringify(updated));
 
-          Alert.alert(
+          showAlert(
             `${key.charAt(0).toUpperCase() + key.slice(1)} Enabled`,
             `${
               key.charAt(0).toUpperCase() + key.slice(1)
@@ -156,7 +158,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
             [{ text: 'OK' }],
           );
         } else {
-          Alert.alert(
+          showAlert(
             'Permission Denied',
             `${
               key.charAt(0).toUpperCase() + key.slice(1)
@@ -172,7 +174,7 @@ const SettingsPermissionScreen: React.FC<NavigationProps> = ({
         setPermissions(updated);
         await AsyncStorage.setItem(PERMISSIONS_KEY, JSON.stringify(updated));
 
-        Alert.alert(
+        showAlert(
           `${key.charAt(0).toUpperCase() + key.slice(1)} Disabled`,
           `To fully revoke ${
             key.charAt(0).toUpperCase() + key.slice(1)

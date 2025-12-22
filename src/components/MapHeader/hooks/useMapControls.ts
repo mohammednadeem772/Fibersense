@@ -1,6 +1,5 @@
 // hooks/useMapControls.ts
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import MapView, { Region } from 'react-native-maps';
 import {
   MapRoute,
@@ -13,6 +12,8 @@ import {
   getAllCoordinates,
 } from '../utils/map.utils';
 import { ANIMATION_DURATIONS } from '../constants/map.constants';
+import { useAlert } from '../../AlertProvider';
+import { useToast } from '../../Toast';
 
 interface UseMapControlsProps {
   mapRef: React.RefObject<MapView | null>;
@@ -35,6 +36,8 @@ export const useMapControls = ({
   minZoomLevel,
   maxZoomLevel,
 }: UseMapControlsProps) => {
+  const { showAlert } = useAlert();
+  const { showToast } = useToast();
   const [zoomLevel, setZoomLevel] = useState(calculateZoomLevel(initialRegion));
   const [showControls, setShowControls] = useState(true);
 
@@ -63,9 +66,9 @@ export const useMapControls = ({
         );
 
         if (hasInvalidCoords) {
-          Alert.alert('Info', 'Route coordinates appear to be invalid (0,0)');
+          showAlert('Info', 'Route coordinates appear to be invalid (0,0)');
         } else {
-          Alert.alert('Info', 'No visible route coordinates');
+          showAlert('Info', 'No visible route coordinates');
         }
         return;
       }
@@ -91,7 +94,7 @@ export const useMapControls = ({
       capturedMedia,
     );
     if (allCoordinates.length === 0) {
-      Alert.alert('Info', 'No content available to fit');
+      showAlert('Info', 'No content available to fit');
       return;
     }
 
@@ -104,7 +107,7 @@ export const useMapControls = ({
   // Zoom in
   const zoomIn = useCallback(() => {
     if (zoomLevel >= maxZoomLevel) {
-      Alert.alert('Info', 'Maximum zoom level reached');
+      showAlert('Info', 'Maximum zoom level reached');
       return;
     }
 
@@ -123,7 +126,7 @@ export const useMapControls = ({
   // Zoom out
   const zoomOut = useCallback(() => {
     if (zoomLevel <= minZoomLevel) {
-      Alert.alert('Info', 'Minimum zoom level reached');
+      showAlert('Info', 'Minimum zoom level reached');
       return;
     }
 
@@ -159,14 +162,14 @@ export const useMapControls = ({
         ANIMATION_DURATIONS.regionChange,
       );
     } else {
-      Alert.alert('Info', 'Current location not available');
+      showAlert('Info', 'Current location not available');
     }
   }, [liveTracking?.currentLocation, mapRef]);
 
   // Fit to live tracking points
   const fitToLiveTrack = useCallback(() => {
     if (!mapRef.current || !liveTracking?.trackedPoints?.length) {
-      Alert.alert('Info', 'No tracked points available');
+      showAlert('Info', 'No tracked points available');
       return;
     }
 
@@ -179,7 +182,7 @@ export const useMapControls = ({
   // Fit to captured media
   const fitToCapturedMedia = useCallback(() => {
     if (!mapRef.current || capturedMedia.length === 0) {
-      Alert.alert('Info', 'No captured media available');
+      showAlert('Info', 'No captured media available');
       return;
     }
 

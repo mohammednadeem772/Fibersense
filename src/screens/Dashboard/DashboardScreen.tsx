@@ -1,8 +1,8 @@
 // screens/DashboardScreen.tsx
-import React, { useEffect, useState } from 'react';
-import { FlatList } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// import { useLiveLocation } from '../../hooks/useLiveLocation';
+import { useFocusEffect } from '@react-navigation/native';
 import { NavigationProps } from '../../types';
 import { useAppDispatch, useAppSelector } from '../../redux/hook';
 import { Block, DashboardData, SurveyorAssignment } from '../../interfaces';
@@ -21,15 +21,35 @@ const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
   );
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [dashboardData, setDashboardData] = useState<DashboardData>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    console.log('Fetch Assignments');
-    dispatch(fetchSurveyorAssignments());
+  // Function to load dashboard data
+  const loadDashboardData = useCallback(async () => {
+    console.log('🔄 Fetching Assignments');
+    try {
+      await dispatch(fetchSurveyorAssignments()).unwrap();
+    } catch (err) {
+      console.error('Failed to fetch assignments:', err);
+    }
   }, [dispatch]);
+
+  // Load data when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      console.log('🔄 Dashboard focused, reloading data...');
+      loadDashboardData();
+    }, [loadDashboardData])
+  );
+
+  // Pull to refresh handler
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadDashboardData();
+    setRefreshing(false);
+  }, [loadDashboardData]);
 
   useEffect(() => {
     setBlocks(assignments?.blocks ?? []);
-
     setDashboardData(
       getDashboardData((assignments ?? {}) as SurveyorAssignment),
     );
@@ -54,11 +74,14 @@ const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
     />
   );
 
-  if (loading)
+  // Only show full-screen spinner on initial load, not when refreshing
+  if (loading && !refreshing && blocks.length === 0) {
     return (
       <LoadingSpinner text="Loading assignments..." color="#000" size="large" />
     );
-  if (error)
+  }
+
+  if (error && blocks.length === 0) {
     return (
       <LoadingSpinner
         text="Failed to load assignments"
@@ -66,6 +89,7 @@ const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
         size="large"
       />
     );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-white">
@@ -83,6 +107,14 @@ const DashboardScreen: React.FC<NavigationProps> = ({ navigation }) => {
           contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 20 }}
           ListHeaderComponent={<StatsHeaderComponent stats={dashboardData} />}
           stickyHeaderIndices={[0]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={['#3B82F6']}
+              tintColor="#3B82F6"
+            />
+          }
         />
       </GPSMonitor>
     </SafeAreaView>

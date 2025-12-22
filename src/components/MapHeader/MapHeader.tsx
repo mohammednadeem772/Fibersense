@@ -1,3 +1,4 @@
+// MapHeader.tsx - Fixed auto-follow logic
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { View, Animated } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
@@ -13,18 +14,12 @@ import {
 import { useMapGPS } from '../../components/GPSLChecker/hooks/useMapGPS';
 import { useMapControls } from './hooks/useMapControls';
 import { useMapInteractions } from './hooks/useMapInteractions';
-import { useMapAutoFit, useMapAutoFollow } from './hooks/useMapEffects';
+import { useMapAutoFit } from './hooks/useMapEffects';
 import { getStatusMessage } from './utils/map.utils';
 import { MapRoutes } from './components/MapRoutes';
 import { LiveTrackingLayer } from './components/LiveTrackingLayer';
 import { MediaLayer } from './components/MediaLayer';
-import {
-  MapStatusBar,
-  LiveTrackingStatus,
-  MediaStatus,
-  DoubleTapHint,
-  ShowAllRoutesButton,
-} from './components/MapOverlays';
+import { MapStatusBar, ShowAllRoutesButton } from './components/MapOverlays';
 import {
   MapControls,
   ControlsToggle,
@@ -74,7 +69,14 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
   const [isFullScreen, setIsFullScreen] = useState(fullScreen);
   const [isLoading, setIsLoading] = useState(true);
   const [showGPSWarning, setShowGPSWarning] = useState(false);
-  const [warningType, setWarningType] = useState<'permission' | 'service' | 'error'>('permission');
+  const [warningType, setWarningType] = useState<
+    'permission' | 'service' | 'error'
+  >('permission');
+
+  // ✅ Track last followed location to prevent redundant animations
+  const lastFollowedLocation = useRef<{ lat: number; lng: number } | null>(
+    null,
+  );
 
   const mergedControls = { ...DEFAULT_CONTROLS, ...controls };
 
@@ -92,12 +94,72 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
     goToCurrentLocation,
   } = useMapGPS({
     autoCheck: true,
-    requestOnMount: true,
+    requestOnMount: false, // Don't auto-request, let tracking handle it
     highAccuracy: true,
-    watchPosition: true,
+    watchPosition: false, // Don't watch in MapHeader
     distanceFilter: 5,
   });
 
+  // ✅ FIXED: Improved auto-follow with proper conditions and change detection
+  useEffect(() => {
+    if (
+      !isMapReady ||
+      !mapRef.current ||
+      !liveTracking?.isTracking ||
+      !liveTracking?.isFollowing ||
+      !liveTracking?.currentLocation
+    ) {
+      return;
+    }
+
+    const location = liveTracking.currentLocation;
+
+    // ✅ Check if location has actually changed significantly
+    if (lastFollowedLocation.current) {
+      const latDiff = Math.abs(
+        location.latitude - lastFollowedLocation.current.lat,
+      );
+      const lngDiff = Math.abs(
+        location.longitude - lastFollowedLocation.current.lng,
+      );
+
+      // Skip if change is too small (less than ~1 meter)
+      if (latDiff < 0.00001 && lngDiff < 0.00001) {
+        return;
+      }
+    }
+
+    console.log(
+      '📍 Auto-following to:',
+      location.latitude.toFixed(6),
+      location.longitude.toFixed(6),
+    );
+
+    // Update last followed location
+    lastFollowedLocation.current = {
+      lat: location.latitude,
+      lng: location.longitude,
+    };
+
+    // Animate to current location with appropriate zoom
+    mapRef.current.animateToRegion(
+      {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        latitudeDelta: 0.005, // Zoomed in view for tracking
+        longitudeDelta: 0.005,
+      },
+      300, // Smooth animation
+    );
+  }, [
+    isMapReady,
+    liveTracking?.isTracking,
+    liveTracking?.isFollowing,
+    liveTracking?.currentLocation?.latitude,
+    liveTracking?.currentLocation?.longitude,
+  ]);
+
+  // GPS warning management
   useEffect(() => {
     if (isMapReady && !isGPSLoading) {
       if (!hasPermission) {
@@ -113,7 +175,14 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
         setShowGPSWarning(false);
       }
     }
-  }, [isMapReady, hasPermission, isLocationEnabled, gpsStatus, gpsError, isGPSLoading]);
+  }, [
+    isMapReady,
+    hasPermission,
+    isLocationEnabled,
+    gpsStatus,
+    gpsError,
+    isGPSLoading,
+  ]);
 
   const handleGoToCurrentLocation = useCallback(async () => {
     if (mapRef.current) {
@@ -171,8 +240,6 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
     fitOnRoutesChange,
     fitToRoutes,
   );
-  
-  useMapAutoFollow(liveTracking, mapRef);
 
   useEffect(() => {
     Animated.timing(fadeAnim, {
@@ -216,7 +283,7 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
   );
 
   const handleMapReady = useCallback(() => {
-    console.log('Map is ready');
+    console.log('🗺️ Map is ready');
     setIsMapReady(true);
     setIsLoading(false);
   }, []);
@@ -228,11 +295,10 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
   const mapHeight = isFullScreen
     ? MAP_DIMENSIONS.fullScreenHeight
     : MAP_DIMENSIONS.defaultHeight;
-  console.log("SCROLL_VIEW_HEIGHT1",mapHeight)
-    
 
   const statusMessage = getStatusMessage(routes, liveTracking, capturedMedia);
-  const shouldShowUserLocation = showsUserLocation && hasPermission && isLocationEnabled;
+  const shouldShowUserLocation =
+    showsUserLocation && hasPermission && isLocationEnabled;
 
   return (
     <Animated.View style={{ opacity: fadeAnim }} className={containerClassName}>
@@ -245,12 +311,12 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
           provider={PROVIDER_GOOGLE}
           initialRegion={initialRegion}
           style={{ flex: 1 }}
-          scrollEnabled={scrollEnabled}
+          scrollEnabled={scrollEnabled && !liveTracking?.isFollowing}
           zoomEnabled={zoomEnabled}
           pitchEnabled={pitchEnabled}
           rotateEnabled={rotateEnabled}
           showsUserLocation={shouldShowUserLocation}
-          showsMyLocationButton={showsMyLocationButton}
+          showsMyLocationButton={false}
           showsCompass={showsCompass}
           showsScale={showsScale}
           toolbarEnabled={toolbarEnabled}
@@ -260,8 +326,10 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
           onMapReady={handleMapReady}
           customMapStyle={mapStyle}
           userLocationPriority="high"
-          userLocationUpdateInterval={5000}
-          followsUserLocation={liveTracking?.isFollowing || false}
+          userLocationUpdateInterval={2000}
+          userLocationFastestInterval={1000}
+          loadingEnabled={true}
+          loadingIndicatorColor="#10B981"
         >
           <MapRoutes
             routes={routes}
@@ -281,14 +349,9 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
         <MapStatusBar
           statusMessage={statusMessage}
           liveTracking={liveTracking}
-          gpsStatus={gpsStatus}
           isLocationEnabled={isLocationEnabled}
         />
-        
-        <LiveTrackingStatus liveTracking={liveTracking} />
-        <MediaStatus capturedMedia={capturedMedia} />
-        <DoubleTapHint show={liveTracking?.isTracking} />
-        
+
         <ShowAllRoutesButton
           visible={routes.length > 0 && showAllRoutes}
           onPress={fitToRoutes}
@@ -333,8 +396,8 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
           onDismiss={() => setShowGPSWarning(false)}
           warningType={warningType}
           title={
-            warningType === 'permission' 
-              ? 'Map Location Access Required' 
+            warningType === 'permission'
+              ? 'Map Location Access Required'
               : warningType === 'service'
               ? 'Location Services Disabled'
               : 'Map Location Error'

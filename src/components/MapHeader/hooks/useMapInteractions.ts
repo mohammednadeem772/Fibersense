@@ -1,14 +1,15 @@
 // hooks/useMapInteractions.ts
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 import { LatLng } from 'react-native-maps';
 import { LiveTrackingConfig } from '../types/map.types';
+import { useAlert } from '../../AlertProvider';
 
 export const useMapInteractions = (
   liveTracking?: LiveTrackingConfig,
   onMapPress?: (event: any) => void,
   onManualPointAdd?: (coordinate: LatLng) => void,
 ) => {
+  const { showAlert } = useAlert();
   const [lastTap, setLastTap] = useState<number | null>(null);
 
   const handleMapPress = useCallback(
@@ -21,7 +22,7 @@ export const useMapInteractions = (
         const { coordinate } = event.nativeEvent;
 
         if (liveTracking?.isTracking) {
-          Alert.alert(
+          showAlert(
             'Add Manual Point',
             `Add manual tracking point at this location?\n\nLat: ${coordinate.latitude.toFixed(
               6,

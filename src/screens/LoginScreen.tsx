@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Image,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomDropdown from '../components/CustomDropdown';
@@ -15,8 +14,10 @@ import { useAppDispatch, useAppSelector } from '../redux/hook';
 import { loginUser } from '../redux/slices/authSlice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PERMISSIONS_KEY } from '../storage/storageKeys';
+import { useAlert } from '../components/AlertProvider';
 
 const LoginScreen = ({ navigation }: any) => {
+  const { showAlert } = useAlert();
   const dispatch = useAppDispatch();
   const { loading, error } = useAppSelector(state => state.auth);
 
@@ -26,7 +27,7 @@ const LoginScreen = ({ navigation }: any) => {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Validation', 'Please enter email & password');
+      showAlert('Validation', 'Please enter email & password');
       return;
     }
 

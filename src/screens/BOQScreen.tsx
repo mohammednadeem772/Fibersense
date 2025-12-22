@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   Modal,
   FlatList,
   KeyboardAvoidingView,
@@ -18,6 +17,7 @@ import { NavigationProps } from '../types';
 import { BOQItem } from '../types';
 import CustomButton from '../components/CustomButton';
 import { CustomHeader } from '../components/CustomHeader';
+import { useAlert } from '../components/AlertProvider';
 
 // Dummy API response types
 interface GPSData {
@@ -78,6 +78,7 @@ const fetchUnits = async (): Promise<Unit[]> => {
 };
 
 const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
+  const { showAlert } = useAlert();
   const [activeTab, setActiveTab] = useState<'GPS' | 'Block'>('GPS');
   const [gpsData, setGpsData] = useState<GPSData | null>(null);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -123,7 +124,7 @@ const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
       }
     } catch (error) {
       console.error('Error loading data:', error);
-      Alert.alert('Error', 'Failed to load initial data');
+      showAlert('Error', 'Failed to load initial data');
     }
   };
 
@@ -150,7 +151,7 @@ const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
 
   const removeItem = (id: number): void => {
     if (additionalItems.length === 1) {
-      Alert.alert('Info', 'At least one item is required');
+      showAlert('Info', 'At least one item is required');
       return;
     }
     setAdditionalItems(prev => prev.filter(item => item.id !== id));
@@ -173,7 +174,7 @@ const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
     );
 
     if (hasEmptyFields) {
-      Alert.alert('Validation Error', 'Please fill all required fields');
+      showAlert('Validation Error', 'Please fill all required fields');
       return;
     }
 
@@ -182,7 +183,7 @@ const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
       // Simulate API call
       await new Promise<void>(resolve => setTimeout(resolve, 1000));
 
-      Alert.alert('Success!', 'BOQ data saved successfully!', [
+      showAlert('Success!', 'BOQ data saved successfully!', [
         {
           text: 'OK',
           onPress: () => navigation.goBack(),
@@ -190,7 +191,7 @@ const BOQScreen: React.FC<NavigationProps> = ({ navigation }) => {
       ]);
     } catch (error) {
       console.error('Error completing BOQ:', error);
-      Alert.alert('Error', 'Failed to save BOQ data.');
+      showAlert('Error', 'Failed to save BOQ data.');
     } finally {
       setIsLoading(false);
     }

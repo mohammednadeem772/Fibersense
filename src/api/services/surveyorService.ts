@@ -1,4 +1,5 @@
-import { ENV } from '../../config/env';
+// src/api/services/surveyorService.ts
+import { getAuthToken } from '../../storage/tokenStorage';
 import apiClient from '../apiClient';
 import endpoints from '../endpoints';
 
@@ -9,10 +10,10 @@ export const surveyorService = {
   },
 
   getAssignments: async () => {
-    console.log("assignments",endpoints.surveyor.assignments)
-    console.log("Fetching assignments from:", ENV.BASE_URL + endpoints.surveyor.assignments);
+    const currentToken = await getAuthToken();
+    console.log('📡 About to fetch assignments');
     const response = await apiClient.get(endpoints.surveyor.assignments);
-    console.log("Response-data---->",response)
+    console.log('📡 Surveyor ID:', response.data?.surveyorId);
     return response.data;
   },
 };

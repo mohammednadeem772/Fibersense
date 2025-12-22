@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
   FlatList,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -14,6 +13,7 @@ import { BleManager, Device } from 'react-native-ble-plx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator } from 'react-native-paper';
 import { LAST_CONNECTED_DEVICE_KEY } from '../storage/storageKeys';
+import { useAlert } from '../components/AlertProvider';
 
 const bleManager = new BleManager();
 
@@ -27,6 +27,7 @@ interface DeviceData {
 const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
   navigation,
 }) => {
+  const { showAlert } = useAlert();
   const [isScanning, setIsScanning] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [scannedDevices, setScannedDevices] = useState<DeviceData[]>([]);
@@ -60,7 +61,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
     const state = await bleManager.state();
     console.log('state', state);
     if (state !== 'PoweredOn') {
-      Alert.alert(
+      showAlert(
         'Bluetooth Off',
         'Please turn on Bluetooth in your device settings to scan for devices.',
       );
@@ -78,7 +79,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
         console.log('device', device);
         if (error) {
           setIsScanning(false);
-          Alert.alert(
+          showAlert(
             'Bluetooth Error',
             error.message ||
               'Failed to start scan. Check Bluetooth status and permissions.',
@@ -128,7 +129,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
     setIsScanning(false);
 
     try {
-      Alert.alert(
+      showAlert(
         'Connecting',
         `Attempting to connect to ${deviceToConnect.name}...`,
       );
@@ -150,10 +151,10 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
       );
       setLastConnectedDevice(deviceToConnect);
 
-      Alert.alert('Success', `Connected to ${deviceToConnect.name}!`);
+      showAlert('Success', `Connected to ${deviceToConnect.name}!`);
     } catch (error: any) {
       console.error('Connection failed:', error);
-      Alert.alert(
+      showAlert(
         'Connection Failed',
         `Could not connect to ${deviceToConnect.name}. Error: ${error.message}`,
       );
@@ -169,7 +170,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
         await bleManager.cancelDeviceConnection(connectedDevice.id);
         setConnectedDevice(null);
         setIsConnected(false);
-        Alert.alert(
+        showAlert(
           'Disconnected',
           `Device ${connectedDevice.name} disconnected.`,
         );
@@ -185,7 +186,7 @@ const BluetoothConnectionScreen: React.FC<NavigationProps> = ({
   // --- USB Connection Logic (Placeholder) ---
   const handleConnectUSB = (): void => {
     // USB requires native modules and is primarily Android-only.
-    Alert.alert(
+    showAlert(
       'USB Connection',
       'USB serial connection requires a dedicated native module setup (e.g., react-native-usb-serialport-for-android) to list and open ports.',
     );

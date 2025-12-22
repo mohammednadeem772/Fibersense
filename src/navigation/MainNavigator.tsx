@@ -12,9 +12,10 @@ import MeterScannerScreen from '../screens/MeterScanner';
 import MeterReadingsListScreen from '../screens/MeterReadingsListScreen';
 import { MainTabParamList, RootStackParamList } from './types';
 import { useNavigationState } from '@react-navigation/native';
-import { Alert, BackHandler } from 'react-native';
+import { BackHandler } from 'react-native';
 import { DashboardScreen } from '../screens/Dashboard';
 import { RingDetailScreen } from '../screens/ringDetails';
+import { useAlert } from '../components/AlertProvider';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const Stack = createStackNavigator<RootStackParamList>();
@@ -54,6 +55,7 @@ const MainTabs: React.FC = () => (
 
 const MainNavigator: React.FC = () => {
   const state = useNavigationState(state => state);
+  const { showAlert } = useAlert();
   useEffect(() => {
     const backAction = () => {
       const currentRoute = state?.routes[state.index]?.name ?? '';
@@ -65,7 +67,7 @@ const MainNavigator: React.FC = () => {
         const tabRoute = nestedState?.routes?.[tabIndex]?.name;
 
         if (tabRoute === 'Dashboard') {
-          Alert.alert('Exit App', 'Are you sure you want to exit?', [
+          showAlert('Exit App', 'Are you sure you want to exit?', [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Exit', onPress: () => BackHandler.exitApp() },
           ]);
